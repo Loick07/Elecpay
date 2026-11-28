@@ -15,7 +15,7 @@ DA11.1, avec arrêt avant de toucher `backend/`) et `AUTONOMIE.md` (la méthode 
 |---|---|---|---|
 | A0 | Socle : projet, charte, relais vers l'API, types, sécurité, CI | — | ✅ terminé le 27/11/2026 (`rapports/A0.md`) |
 | A1 | Connexion, double authentification et session | connexion, code, sécurité, mon compte | ✅ terminé le 28/11/2026 (`rapports/A1.md`) |
-| A2 | Cadre de l'application et composants communs | menu, en-tête, états | à faire |
+| A2 | Cadre de l'application et composants communs | menu, en-tête, états | ✅ terminé le 28/11/2026 (`rapports/A2.md`) |
 | A3 | Utilisateurs | A2, A3 | à faire |
 | A4 | Factures | A5, A6 | à faire |
 | A5 | Transactions et rapprochement | A7, A8 | à faire |

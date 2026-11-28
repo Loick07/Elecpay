@@ -349,4 +349,15 @@ rafraîchissement, aussi entre onglets ; seuls les 401 de session du backend ont
 en production (Zod sans compilation, nonce pour Radix, 404 de la charte). **Bout en bout** :
 `tool/e2e.ps1` (base `elecpay_admin_e2e` recréée, API 8010 avec jetons d'une minute, back-office 3010,
 Edge du PC), 11 parcours avec axe ; une session par test, 16 connexions sur 20 permises par quart
-d'heure. 336 tests + 11 parcours. **En attente du « Continue » de Loick avant A2.**
+d'heure. 336 tests + 11 parcours.
+
+**A2 (cadre et composants communs) ✅ terminé le 28/11/2026** — rapport `frontend/admin/rapports/A2.md`,
+CI `Admin` verte. Cadre de `Menu.dc.html` (`src/features/shell/` : menu bleu nuit, pastilles, membre en bas,
+menu au-dessus sous 1024 px ; pages sous `src/app/(equipe)/(cadre)/`, en-tête de page `TeamPage`). Droits :
+`usePermissions()` / `RequirePermission` (`src/lib/permissions/`, matrice testée contre `permissions.py`).
+Composants dans `src/components/` : `AdminTable` (cellules rendues directement, jamais par `FlexRender`),
+`ListWithPanel` / `DetailPanel` (panneau À CÔTÉ de la liste), `ConfirmWithReason` (`REASON_LIMITS`),
+`useToast`, `ExportCsvButton`, `RefreshControl`, `AdminKpi`, `StatusBadge` ; page et filtres dans l'adresse
+(`useListParams`), aucun tri (l'API n'en a pas). Fenêtres : focus dedans puis rendu à l'ouverture et à la
+fermeture. Écran d'essai `/essai-composants` seulement avec `ELECPAY_ESSAI=1`. 415 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A3.**

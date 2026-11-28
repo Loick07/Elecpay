@@ -3,12 +3,11 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 28/11/2026 : A1 terminée, en attente du « Continue »
+## État au 28/11/2026 : A2 terminée, en attente du « Continue »
 
-- **A1 ✅** (rapport `rapports/A1.md`) : connexion, double authentification, mot de passe oublié,
-  session, Mon compte, tests de bout en bout (`tool/e2e.ps1`, job `e2e` de la CI). Tout dans `main`,
-  CI `Admin` verte. Branche de travail `a1` (A2 commencera sur une branche `a2` créée depuis `main`).
-- **A0 ✅** (rapport `rapports/A0.md`), 176 tests à la fin de A0.
+- **A2 ✅** (rapport `rapports/A2.md`) : cadre, droits, composants communs, écran d'essai. Tout dans `main`,
+  CI `Admin` verte. Branche de travail `a2` (A3 commencera sur `a3` créée depuis `main`).
+- **A1 ✅** (`rapports/A1.md`), **A0 ✅** (`rapports/A0.md`).
 
 ## Avant A0 (préparation du plan)
 
@@ -34,9 +33,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A1.md`).
-2. Puis **A2** (cadre de l'application : menu latéral bleu nuit de `Menu.dc.html`, en-tête, états
-   communs) sur la branche `a2` ; il remplace l'en-tête provisoire `src/features/session/team-page.tsx`.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A2.md`).
+2. Puis **A3** (Utilisateurs, maquettes `Utilisateurs.dc.html` et `Utilisateur.dc.html`) sur la branche
+   `a3`, avec les composants de A2 ; la page `utilisateurs` remplace son « Écran en préparation ».
 
 ## Choix faits en route
 
@@ -153,3 +152,19 @@ Depuis `frontend/admin` :
 - L'annonceur de Next (`#__next-route-announcer__`) a le rôle « alert » : chercher les messages DANS la
   carte de l'écran. `getByLabel("Nouveau mot de passe")` trouve aussi « Confirmer le nouveau… » :
   `{ exact: true }`.
+
+## A2 : choix et leçons (28/11/2026)
+
+- **Pas de barre d'en-tête générale** (maquettes) : membre, « Mode démo », Mon compte, Se déconnecter en
+  bas du menu. Pastilles : `GET /admin/meters?size=1` et `GET /admin/transactions?status=en_attente&size=1`.
+- **Radix sans `Trigger` ni `Cancel`** : ni focus dans la fenêtre, ni retour à la fermeture. Toujours
+  `onOpenAutoFocus` / `onCloseAutoFocus` (voir `alert-dialog.tsx`, `confirm-with-reason.tsx`).
+- **TanStack Table 9** : ne pas rendre les cellules par `FlexRender` avec des colonnes recréées par la
+  page (nouveau composant → bouton recréé, focus perdu) ; `AdminTable` les rend directement.
+- **Teinte douce sur fond de page** : bleu `current` à 4,49:1 ; alertes ET badges ont une base blanche
+  opaque (`alert-contrast.test.ts`).
+- Parcours : couper la session seulement après `networkidle` (le menu lit encore ses droits et ses
+  pastilles). Budget toujours 16 connexions : ajouter les vérifications aux parcours existants.
+- Écran d'essai : `ELECPAY_ESSAI=1` (posé par `tool/e2e.ps1` et la CI) ; Loick peut l'ajouter à
+  `.env.local` pour le voir.
+- Après un déplacement de pages, les types de `.next/dev` sont périmés : un court `next dev` les régénère.

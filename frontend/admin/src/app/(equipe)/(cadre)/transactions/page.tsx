@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { TransactionsScreen } from "@/features/transactions/transactions-screen";
 
-// Écran construit à l'étape A5 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A7 des maquettes : transactions (étape A5 du back-office).
 export const metadata: Metadata = { title: "Transactions" };
 
 export default function TransactionsPage() {
-  return <ComingSoon title="Transactions" step="A5" />;
+  return (
+    <Suspense>
+      <TransactionsScreen />
+    </Suspense>
+  );
 }

@@ -3,11 +3,12 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A3 terminée, en attente du « Continue »
+## État au 29/11/2026 : A4 terminée, en attente du « Continue »
 
-- **A3 ✅** (rapport `rapports/A3.md`) : liste et fiche des utilisateurs, actions. Tout dans `main`, CI
-  `Admin` verte. Branche de travail `a3` (A4 commencera sur `a4` créée depuis `main`).
-- **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
+- **A4 ✅** (rapport `rapports/A4.md`) : liste et fiche des factures, annuler, réémettre, PDF de l'équipe
+  (DA4.1 : route backend accordée par Loick, trace au journal à chaque téléchargement). Tout dans `main`,
+  CI `Admin` et `Backend` vertes. Branche de travail `a4` (A5 commencera sur `a5` créée depuis `main`).
+- **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
 
 ## Avant A0 (préparation du plan)
 
@@ -33,9 +34,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A3.md`).
-2. Puis **A4** (Factures, maquettes `Factures.dc.html` et `Facture.dc.html`, DA4.1 ⚠️ : arrêt avant de
-   toucher `backend/` pour le PDF de l'équipe) sur la branche `a4`.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A4.md`).
+2. Puis **A5** (Transactions et rapprochement, maquettes A7 et A8 ; DA5.1 clore un litige) sur la
+   branche `a5`. Tout autre changement de `backend/` : nouvel arrêt avant.
 
 ## Choix faits en route
 
@@ -184,3 +185,20 @@ Depuis `frontend/admin` :
   `information_schema.innodb_trx` + `performance_schema.data_lock_waits` (lecture seule).
 - Vercel : vérification « vercel » vide sur chaque commit (application GitHub installée, aucun
   déploiement, aucun environnement).
+
+## A4 : choix et leçons (29/11/2026)
+
+- Lignes de facture : mêmes textes et même format des kWh que le mobile (`bills_rules.dart`,
+  `formatKwh`) ; le total hors taxes se place après la dernière ligne `energy` / `fixed_fee`.
+- `eventText(label, actor)` (`src/lib/journal.ts`) : l'auteur est le sujet (« X a annulé une facture »).
+- Ne jamais estomper un tableau pendant une relecture (axe : contraste du texte gris).
+- DA4.1 : `GET /admin/bills/{id}/pdf` (staff) = `BillQueries.staff_pdf`, octet pour octet le PDF du
+  foyer ; trace `bill.pdf_download` à chaque téléchargement ; 409 `BILL_PDF_UNAVAILABLE` si compteur
+  détaché. Après tout changement de `backend/`, rappeler à Loick de relancer l'API publique.
+- La base de démo n'a aucune facture strictement « À payer » (toutes en retard) : parcours sur « En retard ».
+- Parcours admin long (A1 → A4) : `test.setTimeout(240_000)` ; budget toujours 16 connexions sur 20.
+- PC chargé : un passage complet de `npm test` peut faire dépasser des délais (connexion : 79 s au lieu
+  de 37 s) ; relancer le fichier seul, puis la suite avec `--maxWorkers=2`, avant de chercher un défaut.
+- Horloge simulée de Vitest + Testing Library = test bloqué (Testing Library attend un vrai
+  `setTimeout(0)` entre deux événements, même avec `toFake` limité ou `delay: null`). Pour un test
+  sensible au délai de 400 ms : `fireEvent` synchrone et horloge réelle.

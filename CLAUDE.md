@@ -368,4 +368,13 @@ maquette ou libre, réactiver, code de réinitialisation ; rien pour le support,
 l'équipe hors super admin). `AdminTable.rowHref`, `ConfirmDialog`, motifs dans `ConfirmWithReason` ;
 `useListParams` part du dernier état demandé ; une recherche en attente est abandonnée sur un lien.
 Vercel : application GitHub installée, aucun déploiement. 441 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A4.**
+
+**A4 (Factures) ✅ terminé le 29/11/2026** — rapport `frontend/admin/rapports/A4.md`, CI `Admin` et `Backend`
+vertes. `src/features/bills/` : liste (`/factures`, totaux du mois d'émission, filtres, export), fiche
+(`/factures/[id]` : 6 lignes E²C aux mêmes textes que le mobile, aucun champ de saisie), annuler (motif ≥ 10)
+et réémettre (DA4.3), « Télécharger le PDF » pour toute l'équipe. **Backend (DA4.1, accord de Loick)** :
+`GET /admin/bills/{id}/pdf` (staff) = le PDF du foyer octet pour octet, trace `bill.pdf_download` à chaque
+téléchargement, 409 `BILL_PDF_UNAVAILABLE` si compteur détaché ; rien de changé pour le mobile ; 1998 tests
+du backend. « Renvoyer au client » masqué (DA4.2). Journal : l'auteur est le sujet (`src/lib/journal.ts`).
+457 tests + 11 parcours. **Relancer l'API publique après le `git pull`.**
+**En attente du « Continue » de Loick avant A5.**

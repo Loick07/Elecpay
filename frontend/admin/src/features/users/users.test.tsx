@@ -214,6 +214,22 @@ describe("liste des utilisateurs (A2)", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/utilisateurs?kind=team", { scroll: false });
   });
 
+  it("pastille puis recherche aussitôt : les deux restent dans l’adresse", async () => {
+    renderInShell(<UsersScreen />);
+    await screen.findByRole("table", { name: "Utilisateurs" });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Clients" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Rechercher un utilisateur" }),
+      "Patrick",
+    );
+    await waitFor(() =>
+      expect(navigation.replace).toHaveBeenLastCalledWith("/utilisateurs?kind=client&q=Patrick", {
+        scroll: false,
+      }),
+    );
+  });
+
   it("numéro trop court : rien n’est demandé, le message le dit", async () => {
     renderInShell(<UsersScreen />);
     await screen.findByRole("table", { name: "Utilisateurs" });

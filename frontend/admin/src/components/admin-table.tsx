@@ -203,6 +203,7 @@ export function AdminTable<T extends RowData>({
                     key={row.id}
                     aria-current={selectedKey === row.id ? "true" : undefined}
                     onClick={activate ? () => activate(row.original) : undefined}
+                    data-navigue={rowHref ? "" : undefined}
                     className={cn(
                       "hover:bg-surface-2",
                       activate && "cursor-pointer",

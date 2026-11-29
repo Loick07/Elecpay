@@ -6,7 +6,7 @@
 // - aucune route d'administration ne propose de tri : l'ordre est celui du serveur (un tri sur la
 //   seule page affichée tromperait).
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 export const PAGE_SIZE = 20;
 
@@ -49,12 +49,20 @@ export function useListParams<K extends string>(keys: readonly K[]) {
     () => readListParams(params, signature.split(",") as unknown as readonly K[]),
     [params, signature],
   );
+  // Dernier état DEMANDÉ : deux changements rapprochés (une pastille, puis la recherche qui part
+  // 400 ms plus tard avec une fonction d'avant) s'additionnent au lieu de s'écraser (défaut vu le
+  // 29/11/2026 : « Clients » perdu). Recalé sur l'adresse à chaque changement de celle-ci.
+  const latest = useRef(params.toString());
+  useEffect(() => {
+    latest.current = params.toString();
+  }, [params]);
   const update = useCallback(
     (changes: Partial<Record<K | "page", string | number | null>>) => {
-      const query = nextQuery(params, changes);
+      const query = nextQuery(new URLSearchParams(latest.current), changes);
+      latest.current = query;
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
-    [params, pathname, router],
+    [pathname, router],
   );
   return { page, filters, update };
 }

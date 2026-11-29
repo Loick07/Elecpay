@@ -23,6 +23,16 @@ test("changé dans Mon compte : déconnexion de partout, puis connexion avec le 
   await signIn(page, SUPER_ADMIN);
   await expectHome(page, SUPER_ADMIN);
   await expect.poll(() => menuLabels(page)).toEqual(ADMIN_MENU);
+  // Utilisateurs (A3) : le super admin peut agir sur un compte de l'équipe (sans le faire ici).
+  await page.goto("/utilisateurs?kind=team&q=Agent");
+  await page
+    .getByRole("table", { name: "Utilisateurs" })
+    .getByRole("link", { name: /Agent Support Démo/ })
+    .click();
+  await expect(page.getByRole("button", { name: "Désactiver le compte" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Envoyer un code de réinitialisation" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Mon compte" }).click();
 
   const form = page.getByRole("region", { name: "Mot de passe" });

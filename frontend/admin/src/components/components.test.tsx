@@ -230,6 +230,23 @@ describe("filtres d’une liste", () => {
     expect(onSearch).toHaveBeenLastCalledWith("06 12");
   });
 
+  it("recherche en attente abandonnée si l’on suit un lien (sinon retour à la liste)", async () => {
+    const onSearch = vi.fn();
+    render(
+      <>
+        <SearchField label="Rechercher" placeholder="" value="" onSearch={onSearch} />
+        <a href="#fiche" onClick={(event) => event.preventDefault()}>
+          Fiche
+        </a>
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("searchbox"), "Agent");
+    await user.click(screen.getByRole("link", { name: "Fiche" }));
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS * 2));
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
   it("la recherche suit l’adresse (« Précédent » du navigateur)", () => {
     const { rerender } = render(
       <SearchField label="Rechercher" placeholder="" value="Ngoma" onSearch={vi.fn()} />,

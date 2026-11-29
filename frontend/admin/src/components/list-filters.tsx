@@ -34,7 +34,21 @@ export function SearchField({
     setDraft(value);
   }
 
-  useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
+  // Une recherche encore en attente est ABANDONNÉE si l'on suit un lien (ou une ligne qui ouvre une
+  // page) : sinon, 400 ms plus tard, elle ramenait à la liste pendant l'ouverture de la fiche (vu
+  // le 29/11/2026 dans les parcours).
+  useEffect(() => {
+    const cancelOnNavigation = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("a[href], [data-navigue]")) {
+        clearTimeout(timer.current ?? undefined);
+      }
+    };
+    document.addEventListener("click", cancelOnNavigation, true);
+    return () => {
+      document.removeEventListener("click", cancelOnNavigation, true);
+      clearTimeout(timer.current ?? undefined);
+    };
+  }, []);
 
   function change(next: string) {
     setDraft(next);

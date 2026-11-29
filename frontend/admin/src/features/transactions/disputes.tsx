@@ -9,11 +9,11 @@
 // Le support voit les litiges, sans bouton. Chaque action est inscrite au journal par le backend.
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertDialog as Primitive } from "radix-ui";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { FieldError, FormDialog, FormDialogButtons } from "@/components/form-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/text-field";
@@ -130,84 +130,6 @@ function DisputeItem({ dispute, onClose }: { dispute: Dispute; onClose?: () => v
   );
 }
 
-/** Cadre commun des deux fenêtres : `alertdialog`, focus dedans puis rendu à ce qui l'a ouverte. */
-function DialogFrame({
-  open,
-  onOpenChange,
-  busy,
-  title,
-  description,
-  firstFieldId,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  busy: boolean;
-  title: string;
-  description: ReactNode;
-  firstFieldId: string;
-  children: ReactNode;
-}) {
-  const opener = useRef<HTMLElement | null>(null);
-  return (
-    <Primitive.Root open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-40 bg-[rgb(5_13_26/0.55)]" />
-        <Primitive.Content
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            const active = document.activeElement;
-            opener.current = active instanceof HTMLElement ? active : null;
-            document.getElementById(firstFieldId)?.focus();
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
-          }}
-          className="bg-surface-1 shadow-float fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-2rem)] w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg p-6"
-        >
-          <Primitive.Title className="text-admin-h1 text-ink">{title}</Primitive.Title>
-          <Primitive.Description asChild>
-            <div className="text-admin-body text-ink-muted flex flex-col gap-2">{description}</div>
-          </Primitive.Description>
-          {children}
-        </Primitive.Content>
-      </Primitive.Portal>
-    </Primitive.Root>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? (
-    <p id={id} className="text-admin-label text-error-text">
-      {message}
-    </p>
-  ) : null;
-}
-
-function DialogButtons({
-  busy,
-  confirm,
-  pending,
-}: {
-  busy: boolean;
-  confirm: string;
-  pending: string;
-}) {
-  return (
-    <div className="flex flex-wrap justify-end gap-3">
-      <Primitive.Cancel asChild>
-        <Button size="sm" disabled={busy}>
-          Annuler
-        </Button>
-      </Primitive.Cancel>
-      <Button type="submit" size="sm" variant="primary" loading={busy} loadingLabel={pending}>
-        {confirm}
-      </Button>
-    </div>
-  );
-}
-
 /** Après une action : la transaction et les listes sont relues (litige affiché, pastilles). */
 function useDisputeDone() {
   const queryClient = useQueryClient();
@@ -274,7 +196,7 @@ function OpenDisputeDialog({
       ? describeError(action.error)
       : null;
   return (
-    <DialogFrame
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       busy={action.isPending}
@@ -332,9 +254,13 @@ function OpenDisputeDialog({
           />
           <FieldError id={`${id}-sms-erreur`} message={errors.customer_reference?.message} />
         </div>
-        <DialogButtons busy={action.isPending} confirm="Ouvrir le litige" pending="Ouverture…" />
+        <FormDialogButtons
+          busy={action.isPending}
+          confirm="Ouvrir le litige"
+          pending="Ouverture…"
+        />
       </form>
-    </DialogFrame>
+    </FormDialog>
   );
 }
 
@@ -391,7 +317,7 @@ function CloseDisputeDialog({
   const failure =
     action.error && !errors.note && !errors.resolution ? describeError(action.error) : null;
   return (
-    <DialogFrame
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       busy={action.isPending}
@@ -457,8 +383,8 @@ function CloseDisputeDialog({
           </p>
           <FieldError id={`${id}-note-erreur`} message={errors.note?.message} />
         </div>
-        <DialogButtons busy={action.isPending} confirm="Clore le litige" pending="Clôture…" />
+        <FormDialogButtons busy={action.isPending} confirm="Clore le litige" pending="Clôture…" />
       </form>
-    </DialogFrame>
+    </FormDialog>
   );
 }

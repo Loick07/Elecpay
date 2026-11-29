@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { SettingsScreen } from "@/features/settings/settings-screen";
 
-// Écran construit à l'étape A8 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A11 des maquettes : paramètres et rôles (étape A8 du back-office).
 export const metadata: Metadata = { title: "Paramètres et rôles" };
 
 export default function ParametresPage() {
-  return <ComingSoon title="Paramètres et rôles" step="A8" />;
+  return (
+    <Suspense>
+      <SettingsScreen />
+    </Suspense>
+  );
 }

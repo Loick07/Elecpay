@@ -57,13 +57,7 @@ export class DemoClient {
 
   /** Demande de débit (clé d'idempotence neuve), comme l'écran Paiement de l'application. */
   async pay(phone: string, operator: "mtn" | "airtel" = "mtn"): Promise<DemoPayment> {
-    // Jetons d'accès d'une minute sur l'API de test : rafraîchis avant chaque demande (ce n'est
-    // pas une tentative de connexion).
-    const renewed = await this.request.post(`${apiBase()}/api/v1/auth/refresh`, {
-      data: { refresh_token: this.refresh },
-    });
-    expect(renewed.status(), await renewed.text()).toBe(200);
-    this.keep(await renewed.json());
+    await this.renew();
     const created = await this.request.post(`${apiBase()}/api/v1/payments`, {
       headers: { ...this.headers(), "Idempotency-Key": randomUUID() },
       data: { bill_id: this.billId, operator, phone_number: phone },
@@ -71,6 +65,34 @@ export class DemoClient {
     expect(created.status(), await created.text()).toBe(201);
     const payment = (await created.json()) as { id: number; reference: string; status: string };
     return { ...payment, createdAt: Date.now() };
+  }
+
+  /** Titres des dernières notifications reçues dans l'application (écran Notifications). */
+  async notificationTitles(): Promise<string[]> {
+    await this.renew();
+    const response = await this.request.get(`${apiBase()}/api/v1/notifications?size=20`, {
+      headers: this.headers(),
+    });
+    expect(response.status(), await response.text()).toBe(200);
+    // Les notifications sont groupées (aujourd'hui, cette semaine, plus tôt) : tous les titres.
+    const titles: string[] = [];
+    JSON.stringify(await response.json(), (key, value: unknown) => {
+      if (key === "title" && typeof value === "string") titles.push(value);
+      return value;
+    });
+    return titles;
+  }
+
+  /**
+   * Jetons d'accès d'une minute sur l'API de test : rafraîchis avant chaque demande (ce n'est pas
+   * une tentative de connexion).
+   */
+  private async renew(): Promise<void> {
+    const renewed = await this.request.post(`${apiBase()}/api/v1/auth/refresh`, {
+      data: { refresh_token: this.refresh },
+    });
+    expect(renewed.status(), await renewed.text()).toBe(200);
+    this.keep(await renewed.json());
   }
 
   private keep(tokens: { access_token: string; refresh_token: string }): void {

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { NotificationsScreen } from "@/features/announcements/notifications-screen";
 
-// Écran construit à l'étape A7 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A9 des maquettes : notifications, annonces et alertes automatiques (étape A7 du back-office).
 export const metadata: Metadata = { title: "Notifications" };
 
 export default function NotificationsPage() {
-  return <ComingSoon title="Notifications" step="A7" />;
+  return <NotificationsScreen />;
 }

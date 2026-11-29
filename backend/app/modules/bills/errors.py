@@ -18,6 +18,15 @@ class BillNotFoundError(AppError):
     message = "Facture introuvable."
 
 
+class BillPdfUnavailableError(AppError):
+    """PDF demandé par l'équipe pour une facture dont le compteur n'a plus de foyer : le document
+    affiche le foyer, il ne peut pas être produit (décision de Loick du 29/11/2026, DA4.1)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    code = "BILL_PDF_UNAVAILABLE"
+    message = "Compteur détaché de son foyer : PDF indisponible."
+
+
 class BillingError(AppError):
     """Une facture ne peut pas être émise pour ce compteur et cette période."""
 

@@ -106,6 +106,41 @@ def bill_detail(
 
 @admin_route(
     router,
+    "GET",
+    "/{bill_id}/pdf",
+    Permission.STAFF,
+    response_class=Response,
+    summary="PDF d'une facture (le même document que celui du foyer)",
+    description="Pour toute l'équipe (support compris) : le même PDF que l'abonné télécharge "
+    "(« Mode démo » en démo), généré à la demande. Données personnelles du client : chaque "
+    "téléchargement est inscrit au journal (`bill.pdf_download`). `409 BILL_PDF_UNAVAILABLE` "
+    "si le compteur est détaché de son foyer.",
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "Le fichier PDF"},
+        **NOT_FOUND,
+        409: {"model": ErrorResponse, "description": "Compteur détaché de son foyer"},
+    },
+)
+def bill_pdf(
+    bill_id: int,
+    viewer: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    context: RequestContext = Depends(request_context),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    filename, content = AdminBills(db).pdf(viewer, bill_id, context, demo_mode=settings.demo_mode)
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",  # document personnel
+        },
+    )
+
+
+@admin_route(
+    router,
     "POST",
     "/{bill_id}/cancel",
     Permission.ADMIN,

@@ -20,7 +20,7 @@ from app.core.pagination import PageParams, paginate
 from app.core.timezone import local_date
 from app.db.base import utcnow
 from app.modules.bills.calculator import MILLI, WH_PER_KWH
-from app.modules.bills.errors import BillNotFoundError
+from app.modules.bills.errors import BillNotFoundError, BillPdfUnavailableError
 from app.modules.bills.models import Bill, BillLine, BillStatus
 from app.modules.bills.pdf import bill_filename, render_bill_pdf
 from app.modules.bills.schemas import (
@@ -36,10 +36,12 @@ from app.modules.bills.schemas import (
 from app.modules.consumption.labels import MONTHS_SHORT
 from app.modules.households.access import (
     HouseholdAccess,
+    HouseholdRole,
     accessible_household_accesses,
     meter_access,
 )
 from app.modules.households.errors import HouseholdNotFoundError, MeterNotFoundError
+from app.modules.households.models import Household
 from app.modules.meters.models import Meter
 from app.modules.tariffs.models import Tariff
 from app.modules.users.models import User
@@ -120,6 +122,11 @@ class BillQueries:
             meter, access = meter_access(self.session, user, bill.meter_id)
         except MeterNotFoundError as error:
             raise BillNotFoundError() from error
+        return self._detail(bill, meter, access)
+
+    def _detail(self, bill: Bill, meter: Meter, access: HouseholdAccess) -> BillDetail:
+        """Le détail d'une facture, une fois l'accès établi (abonné : `detail` ; équipe :
+        `staff_pdf`)."""
         tariff = self.session.get(Tariff, bill.tariff_id)
         return BillDetail(
             **_summary_fields(bill, meter, access, self.today()),
@@ -162,6 +169,31 @@ class BillQueries:
         bill = self.detail(user, bill_id)
         content = render_bill_pdf(bill, generated_at=generated_at or utcnow(), demo_mode=demo_mode)
         return bill_filename(bill), content
+
+    def staff_pdf(
+        self,
+        bill: Bill,
+        *,
+        demo_mode: bool,
+        generated_at: datetime | None = None,
+    ) -> tuple[str, bytes]:
+        """Le PDF d'une facture pour l'ÉQUIPE (back-office, DA4.1) : EXACTEMENT le même document
+        que celui du foyer (même détail, même générateur), vu en lecture seule. Le contrôle du
+        rôle et la trace au journal sont faits par l'administration (`AdminBills.pdf`).
+        409 si le compteur est détaché de son foyer (le document affiche le foyer)."""
+        meter = self.session.get(Meter, bill.meter_id)
+        if meter is None or meter.household_id is None:
+            raise BillPdfUnavailableError()
+        household = self.session.get(Household, meter.household_id)
+        if household is None:
+            raise BillPdfUnavailableError()
+        detail = self._detail(
+            bill, meter, HouseholdAccess(household=household, role=HouseholdRole.VIEWER)
+        )
+        content = render_bill_pdf(
+            detail, generated_at=generated_at or utcnow(), demo_mode=demo_mode
+        )
+        return bill_filename(detail), content
 
     # --- Étapes ------------------------------------------------------------------------
 

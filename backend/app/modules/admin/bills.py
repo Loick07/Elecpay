@@ -56,6 +56,7 @@ from app.modules.bills.models import Bill, BillStatus
 from app.modules.bills.notifications import bill_reissued_notification
 from app.modules.bills.pdf import fr_number
 from app.modules.bills.queries import (
+    BillQueries,
     bill_line_items,
     bill_period_label,
     displayed_status,
@@ -196,6 +197,38 @@ class AdminBills:
         )
         self.session.commit()
         return out.getvalue()
+
+    # --- PDF (A6, DA4.1) ------------------------------------------------------------------------
+
+    def pdf(
+        self,
+        viewer: User,
+        bill_id: int,
+        context: RequestContext,
+        *,
+        demo_mode: bool,
+        generated_at: datetime | None = None,
+    ) -> tuple[str, bytes]:
+        """Le PDF de la facture, le MÊME que celui du foyer (`BillQueries.staff_pdf`). Il contient
+        des données personnelles du client : chaque téléchargement par l'équipe est inscrit au
+        journal (qui, quelle facture, quand ; demande de Loick du 29/11/2026)."""
+        bill = self.session.get(Bill, bill_id)
+        if bill is None:
+            raise BillNotFoundError()
+        filename, content = BillQueries(self.session).staff_pdf(
+            bill, demo_mode=demo_mode, generated_at=generated_at
+        )
+        record_admin_action(
+            self.session,
+            actor=viewer,
+            context=context,
+            action="bill.pdf_download",
+            entity_type="bill",
+            entity_id=bill.id,
+            after={"reference": bill.reference, "file": filename},
+        )
+        self.session.commit()
+        return filename, content
 
     # --- Détail (A6) --------------------------------------------------------------------------
 

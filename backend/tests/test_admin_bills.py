@@ -8,11 +8,13 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
+from app.core.request_context import RequestContext
 from app.core.timezone import local_midnight_utc
 from app.modules.admin.bills import AdminBills
 from app.modules.audit.models import AuditLog
 from app.modules.bills.errors import BillingNothingToReissueError, BillingPeriodCancelledError
 from app.modules.bills.models import Bill, BillStatus
+from app.modules.bills.queries import BillQueries
 from app.modules.bills.service import generate_bill
 from app.modules.households.models import MemberRole, MemberStatus
 from app.modules.notifications.models import Notification
@@ -380,3 +382,94 @@ def test_export_csv(client, auth_headers, world, db_session):
     assert log.after_json["export"] == "bills"
     support = client.get(f"{URL}/export.csv", headers=auth_headers(world["support"]))
     assert support.status_code == 403
+
+
+# --- PDF pour l'équipe (A6, DA4.1) ------------------------------------------------------------
+
+GENERATED = datetime(2026, 11, 12, 13, 50, tzinfo=UTC)
+PDF_CONTEXT = RequestContext(ip="196.44.0.1", user_agent="Mozilla/5.0 (back-office ElecPay)")
+
+
+def pdf_logs(session, bill):
+    return session.scalars(
+        select(AuditLog).where(
+            AuditLog.action == "bill.pdf_download",
+            AuditLog.entity_type == "bill",
+            AuditLog.entity_id == bill.id,
+        )
+    ).all()
+
+
+@pytest.mark.parametrize("role", [UserRole.SUPPORT, UserRole.ADMIN, UserRole.SUPER_ADMIN])
+def test_the_team_gets_exactly_the_household_pdf(db_session, world, role):
+    staff = make_user(db_session, role=role)
+    for demo_mode in (True, False):
+        household = BillQueries(db_session).pdf(
+            world["arnaud"], world["july"].id, demo_mode=demo_mode, generated_at=GENERATED
+        )
+        team = AdminBills(db_session).pdf(
+            staff, world["july"].id, PDF_CONTEXT, demo_mode=demo_mode, generated_at=GENERATED
+        )
+        assert team == household  # même nom de fichier, mêmes octets
+
+
+@pytest.mark.parametrize("name", ["support", "admin"])
+def test_pdf_route_for_the_team(client, auth_headers, world, name):
+    response = client.get(f"{URL}/{world['july'].id}/pdf", headers=auth_headers(world[name]))
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
+    assert response.headers["content-disposition"].startswith('attachment; filename="')
+    assert response.headers["cache-control"] == "private, no-store"
+
+
+def test_each_download_is_written_to_the_journal(client, auth_headers, world, db_session):
+    bill = world["july"]
+    headers = auth_headers(world["support"]) | {"User-Agent": "Mozilla/5.0 (essai)"}
+    for _ in range(2):
+        assert client.get(f"{URL}/{bill.id}/pdf", headers=headers).status_code == 200
+    logs = pdf_logs(db_session, bill)
+    assert len(logs) == 2  # chaque téléchargement : qui, quelle facture, quand
+    log = logs[0]
+    assert log.actor_id == world["support"].id
+    assert log.after_json["reference"] == bill.reference
+    assert log.after_json["file"].endswith(".pdf")
+    assert log.user_agent == "Mozilla/5.0 (essai)"
+    assert log.created_at is not None
+    history = detail(client, auth_headers, world["admin"], bill)["history"]
+    assert [event["label"] for event in history if event["action"] == "bill.pdf_download"] == [
+        "a téléchargé le PDF d'une facture",
+        "a téléchargé le PDF d'une facture",
+    ]
+
+
+def test_pdf_refusals(client, auth_headers, world, db_session):
+    bill = world["july"]
+    # Un abonné, même titulaire, n'a pas accès au back-office (sa route : /bills/{id}/pdf).
+    client_response = client.get(f"{URL}/{bill.id}/pdf", headers=auth_headers(world["arnaud"]))
+    assert client_response.status_code == 403
+    unknown = client.get(f"{URL}/999999/pdf", headers=auth_headers(world["admin"]))
+    assert (unknown.status_code, unknown.json()["error"]["code"]) == (404, "BILL_NOT_FOUND")
+    assert pdf_logs(db_session, bill) == []
+
+
+def test_a_cancelled_bill_keeps_its_pdf(client, auth_headers, world):
+    bill = world["july"]
+    post(client, auth_headers, world["admin"], bill, "cancel", {"reason": REASON})
+    response = client.get(f"{URL}/{bill.id}/pdf", headers=auth_headers(world["support"]))
+    assert response.status_code == 200
+    assert response.content.startswith(b"%PDF")
+
+
+def test_no_pdf_when_the_meter_is_detached(client, auth_headers, world, db_session):
+    bill = world["july"]
+    world["meter"].household_id = None
+    db_session.flush()
+    response = client.get(f"{URL}/{bill.id}/pdf", headers=auth_headers(world["admin"]))
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "BILL_PDF_UNAVAILABLE",
+        "message": "Compteur détaché de son foyer : PDF indisponible.",
+        "details": {},
+    }
+    assert pdf_logs(db_session, bill) == []

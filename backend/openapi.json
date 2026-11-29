@@ -9999,6 +9999,81 @@
         "x-permission": "admin"
       }
     },
+    "/api/v1/admin/bills/{bill_id}/pdf": {
+      "get": {
+        "description": "Pour toute l'équipe (support compris) : le même PDF que l'abonné télécharge (« Mode démo » en démo), généré à la demande. Données personnelles du client : chaque téléchargement est inscrit au journal (`bill.pdf_download`). `409 BILL_PDF_UNAVAILABLE` si le compteur est détaché de son foyer.",
+        "operationId": "bill_pdf_api_v1_admin_bills__bill_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bill_id",
+            "required": true,
+            "schema": {
+              "title": "Bill Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Le fichier PDF"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Facture introuvable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Compteur détaché de son foyer"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Données invalides"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erreur interne"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "PDF d'une facture (le même document que celui du foyer)",
+        "tags": [
+          "Back-office"
+        ],
+        "x-permission": "staff"
+      }
+    },
     "/api/v1/admin/bills/{bill_id}/reissue": {
       "post": {
         "description": "Nouvelle facture calculée avec les relevés de facturation actuels et le tarif du début de période ; nouveau numéro, émise aujourd'hui, échéance dans 15 jours. Le titulaire et les payeurs délégués sont prévenus. Erreurs de facturation renvoyées telles quelles (relevé manquant, en anomalie…). Inscrit au journal.",

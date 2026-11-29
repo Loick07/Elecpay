@@ -15,6 +15,7 @@ ACTION_LABELS: dict[str, str] = {
     "meter.detach": "a détaché un compteur",
     "bill.cancel": "a annulé une facture",
     "bill.reissue": "a réémis une facture",
+    "bill.pdf_download": "a téléchargé le PDF d'une facture",
     "bill.issue_failed": "facture non émise (relevé ou tarif manquant…)",
     "payment.recheck": "a relancé la vérification d'une transaction",
     "dispute.open": "a ouvert un litige",

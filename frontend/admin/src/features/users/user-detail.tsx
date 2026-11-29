@@ -164,7 +164,7 @@ function Content({
       cell: (line) => (
         <span className="flex flex-col items-start gap-0.5">
           <StatusBadge status={transactionStatus(line.status)} />
-          <span className="text-ink-muted text-xs leading-4">
+          <span className="text-ink-muted max-w-56 text-xs leading-4 whitespace-normal">
             {line.failure_reason ?? formatDateTime(line.confirmed_at ?? line.initiated_at, now)}
           </span>
         </span>

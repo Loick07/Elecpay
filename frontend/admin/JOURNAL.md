@@ -3,11 +3,11 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 28/11/2026 : A2 terminée, en attente du « Continue »
+## État au 29/11/2026 : A3 terminée, en attente du « Continue »
 
-- **A2 ✅** (rapport `rapports/A2.md`) : cadre, droits, composants communs, écran d'essai. Tout dans `main`,
-  CI `Admin` verte. Branche de travail `a2` (A3 commencera sur `a3` créée depuis `main`).
-- **A1 ✅** (`rapports/A1.md`), **A0 ✅** (`rapports/A0.md`).
+- **A3 ✅** (rapport `rapports/A3.md`) : liste et fiche des utilisateurs, actions. Tout dans `main`, CI
+  `Admin` verte. Branche de travail `a3` (A4 commencera sur `a4` créée depuis `main`).
+- **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
 
 ## Avant A0 (préparation du plan)
 
@@ -33,9 +33,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A2.md`).
-2. Puis **A3** (Utilisateurs, maquettes `Utilisateurs.dc.html` et `Utilisateur.dc.html`) sur la branche
-   `a3`, avec les composants de A2 ; la page `utilisateurs` remplace son « Écran en préparation ».
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A3.md`).
+2. Puis **A4** (Factures, maquettes `Factures.dc.html` et `Facture.dc.html`, DA4.1 ⚠️ : arrêt avant de
+   toucher `backend/` pour le PDF de l'équipe) sur la branche `a4`.
 
 ## Choix faits en route
 
@@ -168,3 +168,19 @@ Depuis `frontend/admin` :
 - Écran d'essai : `ELECPAY_ESSAI=1` (posé par `tool/e2e.ps1` et la CI) ; Loick peut l'ajouter à
   `.env.local` pour le voir.
 - Après un déplacement de pages, les types de `.next/dev` sont périmés : un court `next dev` les régénère.
+
+## A3 : choix et leçons (29/11/2026)
+
+- Fiche d'un utilisateur = page (`/utilisateurs/[id]`) ; `AdminTable.rowHref` fait du premier élément un
+  lien. `params` d'une page Next 16 est une promesse (`await params`).
+- `useListParams` : chaque changement part du DERNIER état demandé (sinon une recherche lancée 400 ms
+  après une pastille écrasait la pastille). `SearchField` abandonne une recherche en attente quand on
+  suit un lien ou une ligne (`data-navigue`).
+- Deux régions de même nom (carte et tableau) gênent les lecteurs d'écran : nommer le tableau autrement.
+- **Redémarrage brutal du PC** : un fichier de `.git/refs/` peut rester rempli de zéros (« reference
+  broken ») ; vérifier la vraie valeur (`git ls-remote`), réécrire le fichier, puis `git fsck`.
+- Après un redémarrage, Docker et Windows peuvent ralentir l'API (un changement de mot de passe à 32 s) :
+  relancer le passage avant de chercher un défaut ; surveillance des verrous MySQL possible par
+  `information_schema.innodb_trx` + `performance_schema.data_lock_waits` (lecture seule).
+- Vercel : vérification « vercel » vide sur chaque commit (application GitHub installée, aucun
+  déploiement, aucun environnement).

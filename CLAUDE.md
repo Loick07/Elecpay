@@ -360,4 +360,12 @@ Composants dans `src/components/` : `AdminTable` (cellules rendues directement, 
 `useToast`, `ExportCsvButton`, `RefreshControl`, `AdminKpi`, `StatusBadge` ; page et filtres dans l'adresse
 (`useListParams`), aucun tri (l'API n'en a pas). Fenêtres : focus dedans puis rendu à l'ouverture et à la
 fermeture. Écran d'essai `/essai-composants` seulement avec `ELECPAY_ESSAI=1`. 415 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A3.**
+
+**A3 (Utilisateurs) ✅ terminé le 29/11/2026** — rapport `frontend/admin/rapports/A3.md`, CI `Admin` verte.
+`src/features/users/` : liste (`/utilisateurs`, recherche 3 chiffres pour un numéro, filtres type et état,
+export), fiche (`/utilisateurs/[id]`, page avec fil d'Ariane), actions (désactiver avec motifs de la
+maquette ou libre, réactiver, code de réinitialisation ; rien pour le support, ni sur soi, ni sur
+l'équipe hors super admin). `AdminTable.rowHref`, `ConfirmDialog`, motifs dans `ConfirmWithReason` ;
+`useListParams` part du dernier état demandé ; une recherche en attente est abandonnée sur un lien.
+Vercel : application GitHub installée, aucun déploiement. 441 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A4.**

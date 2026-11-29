@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -231,6 +231,9 @@ describe("filtres d’une liste", () => {
   });
 
   it("recherche en attente abandonnée si l’on suit un lien (sinon retour à la liste)", async () => {
+    // Événements synchrones : la saisie et le clic ont lieu dans le même instant. Avec userEvent, sur
+    // un PC chargé, plus de 400 ms pouvaient passer entre la dernière lettre et le clic, et la
+    // recherche partait (à juste titre) AVANT le clic : le test échouait sans défaut.
     const onSearch = vi.fn();
     render(
       <>
@@ -240,11 +243,16 @@ describe("filtres d’une liste", () => {
         </a>
       </>,
     );
-    const user = userEvent.setup();
-    await user.type(screen.getByRole("searchbox"), "Agent");
-    await user.click(screen.getByRole("link", { name: "Fiche" }));
+    const field = screen.getByRole("searchbox");
+    fireEvent.change(field, { target: { value: "Agent" } });
+    fireEvent.click(screen.getByRole("link", { name: "Fiche" }));
     await new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS * 2));
     expect(onSearch).not.toHaveBeenCalled();
+    // Contre-épreuve : sans lien suivi, la même recherche part bien.
+    fireEvent.change(field, { target: { value: "Agents" } });
+    await vi.waitFor(() => expect(onSearch).toHaveBeenCalledExactlyOnceWith("Agents"), {
+      timeout: SEARCH_DELAY_MS * 5,
+    });
   });
 
   it("la recherche suit l’adresse (« Précédent » du navigateur)", () => {

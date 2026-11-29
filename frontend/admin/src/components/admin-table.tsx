@@ -4,14 +4,17 @@
 // Table (colonnes) + rendu de la charte : Inter `admin-table`, chiffres tabulaires, montants à
 // droite, lignes de 44 px, survol `surface-2`, en-têtes `admin-label` ; défile horizontalement
 // sur un petit écran (zone atteignable au clavier).
-// - ouvrir le détail : le PREMIER élément de la ligne est un bouton (clavier, lecteur d'écran) ;
-//   un clic n'importe où sur la ligne fait de même ;
+// - ouvrir le détail : le PREMIER élément de la ligne est un bouton (panneau, `onOpen`) ou un lien
+//   (page de détail, `rowHref`), au clavier et au lecteur d'écran ; un clic n'importe où sur la
+//   ligne fait de même ;
 // - pagination côté serveur (20 lignes, PAGE_SIZE), page et filtres dans l'adresse
 //   (`useListParams`) ; aucun tri : l'API n'en propose pas ;
 // - états : chargement (squelettes), vide (ce qui manque), erreur (message, référence, Réessayer),
 //   relecture (l'ancienne page reste affichée, atténuée) ;
 // - aucune action d'une ligne ne peut passer une transaction en « Réussie » (aucune n'existe).
 import { createColumnHelper, type RowData, tableFeatures, useTable } from "@tanstack/react-table";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -50,6 +53,7 @@ export function AdminTable<T extends RowData>({
   rows,
   rowKey,
   onOpen,
+  rowHref,
   selectedKey,
   loading,
   refetching = false,
@@ -65,6 +69,8 @@ export function AdminTable<T extends RowData>({
   rowKey: (row: T) => string;
   /** Ouvre le détail de la ligne (panneau latéral). */
   onOpen?: (row: T) => void;
+  /** Ou : page de détail de la ligne (le premier élément devient un lien). */
+  rowHref?: (row: T) => string;
   /** Ligne affichée dans le panneau. */
   selectedKey?: string | null;
   loading: boolean;
@@ -86,10 +92,28 @@ export function AdminTable<T extends RowData>({
     );
   }, [signature]);
   const byId = new Map(columns.map((column) => [column.id, column]));
+  const router = useRouter();
+  const activate = rowHref
+    ? (row: T) => router.push(rowHref(row))
+    : onOpen
+      ? (row: T) => onOpen(row)
+      : undefined;
 
   function renderCell(columnId: string, row: T, index: number): ReactNode {
     const content = byId.get(columnId)?.cell(row) ?? null;
-    if (index !== 0 || !onOpen) return content;
+    if (index !== 0) return content;
+    if (rowHref) {
+      return (
+        <Link
+          href={rowHref(row)}
+          onClick={(event) => event.stopPropagation()}
+          className="-mx-1 block rounded-sm px-1 text-left"
+        >
+          {content}
+        </Link>
+      );
+    }
+    if (!onOpen) return content;
     return (
       <button
         type="button"
@@ -178,10 +202,10 @@ export function AdminTable<T extends RowData>({
                   <tr
                     key={row.id}
                     aria-current={selectedKey === row.id ? "true" : undefined}
-                    onClick={onOpen ? () => onOpen(row.original) : undefined}
+                    onClick={activate ? () => activate(row.original) : undefined}
                     className={cn(
                       "hover:bg-surface-2",
-                      onOpen && "cursor-pointer",
+                      activate && "cursor-pointer",
                       selectedKey === row.id && "bg-surface-2",
                     )}
                   >

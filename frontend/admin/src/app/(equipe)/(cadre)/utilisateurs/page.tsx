@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { UsersScreen } from "@/features/users/users-screen";
 
-// Écran construit à l'étape A3 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A2 des maquettes : liste des utilisateurs (étape A3 du back-office).
 export const metadata: Metadata = { title: "Utilisateurs" };
 
 export default function UtilisateursPage() {
-  return <ComingSoon title="Utilisateurs" step="A3" />;
+  return (
+    <Suspense>
+      <UsersScreen />
+    </Suspense>
+  );
 }

@@ -8,6 +8,11 @@ import { renderWithProviders } from "@/test/render";
 
 import { type AdminColumn, AdminTable, pageSummary } from "./admin-table";
 
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: navigation.push, replace: navigation.push }),
+}));
+
 type Row = { id: number; name: string; homes: number };
 
 const COLUMNS: AdminColumn<Row>[] = [
@@ -123,4 +128,13 @@ describe("tableau du back-office", () => {
     expect(pageSummary(1, 1, 20, 1)).toBe("1 affiché · page 1 sur 1");
     expect(pageSummary(0, 1, 20, 0)).toBe("0 affiché · page 1 sur 1");
   });
+});
+
+it("page de détail : le premier élément est un LIEN ; un clic sur la ligne y va aussi", async () => {
+  navigation.push.mockReset();
+  renderTable({ rowHref: (row) => `/utilisateurs/${row.id}` });
+  const link = screen.getByRole("link", { name: "Loick Makosso" });
+  expect(link).toHaveAttribute("href", "/utilisateurs/1");
+  await userEvent.setup().click(screen.getByText("1"));
+  expect(navigation.push).toHaveBeenCalledWith("/utilisateurs/2");
 });

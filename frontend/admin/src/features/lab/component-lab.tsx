@@ -7,6 +7,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { AccountBadge } from "@/components/account-badge";
 import { type AdminColumn, AdminTable } from "@/components/admin-table";
 import { AdminKpi } from "@/components/admin-kpi";
 import { ConfirmWithReason } from "@/components/confirm-with-reason";
@@ -23,7 +24,6 @@ import { formatDate, formatDateTime, formatDecimal, formatFcfa, formatPhone } fr
 import { PAGE_SIZE, useListParams } from "@/lib/list-params";
 import { ROLE_LABELS } from "@/lib/session/session-context";
 import { billStatuses, transactionStatuses, transactionUnknown } from "@/lib/status/statuses";
-import { cn } from "@/lib/utils";
 import { REASON_LIMITS } from "@/lib/validation";
 
 import { TeamPage } from "../shell/team-page";
@@ -52,19 +52,6 @@ function roleText(user: UserRow): string {
 function unpaidText(user: UserRow): string {
   if (user.unpaid.count === 0) return "—";
   return `${user.unpaid.count} · ${formatFcfa(user.unpaid.amount)}`;
-}
-
-function AccountBadge({ active }: { active: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-[22px] items-center rounded-[6px] px-2 text-[11px] leading-[14px] font-semibold",
-        active ? "bg-success-soft text-success-text" : "bg-surface-2 text-ink-muted",
-      )}
-    >
-      {active ? "Actif" : "Désactivé"}
-    </span>
-  );
 }
 
 export function ComponentLab() {

@@ -8,11 +8,13 @@
 //   référence DANS la fenêtre, le motif saisi est gardé ;
 // - réussite : la fenêtre se ferme (l'écran affiche l'avis et relit ses données) ;
 // - à la fermeture, le focus revient à ce qui l'avait ouverte (sans `Trigger` de Radix, il tombait
-//   sur la page : vu le 28/11/2026 dans les parcours).
+//   sur la page : vu le 28/11/2026 dans les parcours) ;
+// - `presets` (maquette A3 : « Demande du titulaire », « Suspicion de fraude »…) : motifs au choix
+//   (boutons radio), plus « Autre motif », qui ouvre le champ libre.
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { AlertDialog as Primitive } from "radix-ui";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -23,6 +25,8 @@ import { ApiError, describeError, fieldErrors } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { reasonField } from "@/lib/validation";
 
+const OTHER = "Autre motif";
+
 export function ConfirmWithReason({
   open,
   onOpenChange,
@@ -32,6 +36,7 @@ export function ConfirmWithReason({
   limits,
   confirmLabel,
   pendingLabel,
+  presets,
   onConfirm,
 }: {
   open: boolean;
@@ -43,6 +48,8 @@ export function ConfirmWithReason({
   limits: { min: number; max: number };
   confirmLabel: string;
   pendingLabel: string;
+  /** Motifs prêts à choisir ; « Autre motif » ouvre le champ libre. */
+  presets?: readonly string[];
   /** Envoi à l'API ; une erreur rejetée reste affichée dans la fenêtre. */
   onConfirm: (reason: string) => Promise<unknown>;
 }) {
@@ -61,6 +68,17 @@ export function ConfirmWithReason({
   });
   const { reset: resetForm } = form;
   const { reset: resetAction } = action;
+  const [choice, setChoice] = useState("");
+  const [choiceError, setChoiceError] = useState<string | null>(null);
+  // Réouverture : motif choisi effacé (état ajusté pendant le rendu, sans effet).
+  const [shownOpen, setShownOpen] = useState(open);
+  if (open !== shownOpen) {
+    setShownOpen(open);
+    if (open) {
+      setChoice("");
+      setChoiceError(null);
+    }
+  }
 
   // Chaque ouverture repart d'un motif vide, sans l'erreur précédente.
   useEffect(() => {
@@ -71,6 +89,8 @@ export function ConfirmWithReason({
   }, [open, resetForm, resetAction]);
 
   const fieldId = useId();
+  const groupId = `${fieldId}-motifs`;
+  const freeText = !presets || choice === OTHER;
   const opener = useRef<HTMLElement | null>(null);
   const hintId = `${fieldId}-aide`;
   const errorId = `${fieldId}-erreur`;
@@ -90,7 +110,10 @@ export function ConfirmWithReason({
             event.preventDefault();
             const active = document.activeElement;
             opener.current = active instanceof HTMLElement ? active : null;
-            document.getElementById(fieldId)?.focus();
+            const first = presets
+              ? document.querySelector<HTMLInputElement>(`#${CSS.escape(groupId)} input`)
+              : document.getElementById(fieldId);
+            first?.focus();
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -105,16 +128,65 @@ export function ConfirmWithReason({
           <form
             noValidate
             className="flex flex-col gap-4"
-            onSubmit={form.handleSubmit((values) => action.mutate(values))}
+            onSubmit={(event) => {
+              if (presets && choice !== OTHER) {
+                event.preventDefault();
+                if (!choice) {
+                  setChoiceError("Choisissez un motif.");
+                  return;
+                }
+                action.mutate({ reason: choice });
+                return;
+              }
+              void form.handleSubmit((values) => action.mutate(values))(event);
+            }}
           >
             {failure ? (
               <Alert tone="error" reference={failure.reference}>
                 {failure.message}
               </Alert>
             ) : null}
-            <div className="flex flex-col gap-1.5">
+            {presets ? (
+              <fieldset
+                id={groupId}
+                aria-describedby={choiceError ? `${groupId}-erreur` : undefined}
+                className="flex flex-col gap-2"
+              >
+                <legend className="text-admin-label text-ink-muted mb-1.5">
+                  {reasonLabel} (obligatoire)
+                </legend>
+                {[...presets, OTHER].map((option) => (
+                  <label
+                    key={option}
+                    className={cn(
+                      "text-admin-body text-ink flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3",
+                      choice === option ? "border-volt bg-volt-soft" : "border-line bg-surface-1",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={groupId}
+                      value={option}
+                      checked={choice === option}
+                      onChange={() => {
+                        setChoice(option);
+                        setChoiceError(null);
+                      }}
+                      className="accent-volt size-4"
+                    />
+                    {option}
+                  </label>
+                ))}
+                {choiceError ? (
+                  <p id={`${groupId}-erreur`} className="text-admin-label text-error-text">
+                    {choiceError}
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : null}
+            <div className={cn("flex flex-col gap-1.5", !freeText && "hidden")}>
               <label htmlFor={fieldId} className="text-admin-label text-ink-muted">
-                {reasonLabel}
+                {presets ? "Précisez le motif" : reasonLabel}
               </label>
               <textarea
                 id={fieldId}

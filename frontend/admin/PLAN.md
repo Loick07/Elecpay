@@ -18,7 +18,7 @@ DA11.1, avec arrêt avant de toucher `backend/`) et `AUTONOMIE.md` (la méthode 
 | A2 | Cadre de l'application et composants communs | menu, en-tête, états | ✅ terminé le 28/11/2026 (`rapports/A2.md`) |
 | A3 | Utilisateurs | A2, A3 | ✅ terminé le 29/11/2026 (`rapports/A3.md`) |
 | A4 | Factures | A5, A6 | ✅ terminé le 29/11/2026 (`rapports/A4.md`) |
-| A5 | Transactions et rapprochement | A7, A8 | à faire |
+| A5 | Transactions et rapprochement | A7, A8 | ✅ terminé le 29/11/2026 (`rapports/A5.md`) |
 | A6 | Compteurs | A4 | à faire |
 | A7 | Notifications et annonces | A9 | à faire |
 | A8 | Journal d'activité, paramètres et rôles | A10, A11 | à faire |

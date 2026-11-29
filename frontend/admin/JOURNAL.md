@@ -3,12 +3,13 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A4 terminée, en attente du « Continue »
+## État au 29/11/2026 : A5 terminée, en attente du « Continue »
 
-- **A4 ✅** (rapport `rapports/A4.md`) : liste et fiche des factures, annuler, réémettre, PDF de l'équipe
-  (DA4.1 : route backend accordée par Loick, trace au journal à chaque téléchargement). Tout dans `main`,
-  CI `Admin` et `Backend` vertes. Branche de travail `a4` (A5 commencera sur `a5` créée depuis `main`).
-- **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
+- **A5 ✅** (rapport `rapports/A5.md`) : liste des transactions, détail et rapprochement, relance de la
+  vérification, litiges (ouvrir, clore), relecture en attente ; aucun « Marquer comme payée » (trois
+  preuves). Rien dans `backend/`. Tout dans `main`, CI `Admin` verte. Branche de travail `a5` (A6
+  commencera sur `a6` créée depuis `main`).
+- **A4 ✅**, **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
 
 ## Avant A0 (préparation du plan)
 
@@ -34,9 +35,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A4.md`).
-2. Puis **A5** (Transactions et rapprochement, maquettes A7 et A8 ; DA5.1 clore un litige) sur la
-   branche `a5`. Tout autre changement de `backend/` : nouvel arrêt avant.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A5.md`).
+2. Puis **A6** (Compteurs, maquette A4 `Compteurs.dc.html` ; DA6.1 : pas de détacher / rattacher au
+   MVP) sur la branche `a6`. Tout changement de `backend/` : arrêt avant.
 
 ## Choix faits en route
 
@@ -202,3 +203,20 @@ Depuis `frontend/admin` :
 - Horloge simulée de Vitest + Testing Library = test bloqué (Testing Library attend un vrai
   `setTimeout(0)` entre deux événements, même avec `toFake` limité ou `delay: null`). Pour un test
   sensible au délai de 400 ms : `fireEvent` synchrone et horloge réelle.
+
+## A5 : choix et leçons (29/11/2026)
+
+- MSW : dans UN appel `server.use(a, b)`, le PREMIER gestionnaire d'une route répond. Les gestionnaires
+  du cadre (`shellHandlers`) lisent aussi `/admin/transactions` : déclarer ceux du test dans un second
+  `server.use(...)`, après.
+- Le seed n'a aucune transaction en attente : les parcours font payer le client de démo
+  (`e2e/support/client-payments.ts` : connexion API, `POST /payments`, jetons rafraîchis par
+  `/auth/refresh`, qui n'est pas une tentative de connexion). Prestataire simulé : « 06 000 00 02 » refus
+  après 10 s, « 06 000 00 06 » injoignable dès la demande (pas de référence, rien à relancer), autre
+  numéro : succès après 10 s. Rien n'avance sans relance ni suivi.
+- 503 de la relance : impossible avec le simulateur (voir ci-dessus) : `page.route` dans le parcours.
+- Playwright `getByText("…")` ignore la casse et prend les sous-chaînes : `{ exact: true }` pour un badge.
+- Relecture « seulement en attente » prouvée par les requêtes (`waitForRequest`, puis aucune en 11 s).
+- Le texte de l'API « expire à HH:MM UTC » est réécrit à l'heure de Brazzaville (`expires_at`).
+- Schéma `Comparison` du contrat : nommé `app__modules__admin__transactions_schemas__Comparison`
+  (doublon avec la consommation) : passer par `AdminTransactionDetail["comparison"][number]`.

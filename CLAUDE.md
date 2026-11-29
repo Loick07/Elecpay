@@ -377,4 +377,14 @@ et réémettre (DA4.3), « Télécharger le PDF » pour toute l'équipe. **Backe
 téléchargement, 409 `BILL_PDF_UNAVAILABLE` si compteur détaché ; rien de changé pour le mobile ; 1998 tests
 du backend. « Renvoyer au client » masqué (DA4.2). Journal : l'auteur est le sujet (`src/lib/journal.ts`).
 457 tests + 11 parcours. **Relancer l'API publique après le `git pull`.**
-**En attente du « Continue » de Loick avant A5.**
+
+**A5 (Transactions et rapprochement) ✅ terminé le 29/11/2026** — rapport `frontend/admin/rapports/A5.md`,
+CI `Admin` verte, rien dans `backend/`. `src/features/transactions/` : liste (`/transactions`, indicateurs
+du jour, pastilles dont « À rapprocher » et « Litiges ouverts », jour, opérateur, numéros toujours masqués),
+détail (`/transactions/[id]` : rapprochement d'après la dernière vérification, chronologie à l'heure de
+Brazzaville, clé d'idempotence, verrou), « Relancer la vérification auprès de l'opérateur » (admin ; 503 :
+rien n'est modifié), litiges ouvrir / clore (DA5.1), relecture toutes les 10 s seulement en attente.
+**Aucun « Marquer comme payée »** : test de composant, parcours, `tests/no-mark-as-paid.test.ts` (contrat et
+code), chacun avec contre-essai. Parcours : le client de démo paie sur l'API de test
+(`e2e/support/client-payments.ts`), 17 connexions sur 20. 476 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A6.**

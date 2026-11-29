@@ -3,13 +3,14 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A5 terminée, en attente du « Continue »
+## État au 29/11/2026 : A6 terminée, en attente du « Continue »
 
-- **A5 ✅** (rapport `rapports/A5.md`) : liste des transactions, détail et rapprochement, relance de la
-  vérification, litiges (ouvrir, clore), relecture en attente ; aucun « Marquer comme payée » (trois
-  preuves). Rien dans `backend/`. Tout dans `main`, CI `Admin` verte. Branche de travail `a5` (A6
-  commencera sur `a6` créée depuis `main`).
-- **A4 ✅**, **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
+- **A6 ✅** (rapport `rapports/A6.md`) : compteurs (liste, panneau, relevé de contrôle, classer sans
+  suite). Tout dans `main`, CI `Admin` verte. Branche de travail `a6` (A7 commencera sur `a7` créée
+  depuis `main`).
+- Tâche à part (accord de Loick) : démo publique en un double-clic, `backend/deploy/demarrer-demo.ps1`,
+  `arreter-demo.ps1`, raccourcis (`creer-raccourcis.ps1`), `DEPLOIEMENT.md` 7.6, `tests/test_deploy_demo.py`.
+- **A5 ✅**, **A4 ✅**, **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
 
 ## Avant A0 (préparation du plan)
 
@@ -35,9 +36,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A5.md`).
-2. Puis **A6** (Compteurs, maquette A4 `Compteurs.dc.html` ; DA6.1 : pas de détacher / rattacher au
-   MVP) sur la branche `a6`. Tout changement de `backend/` : arrêt avant.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A6.md`).
+2. Puis **A7** (Notifications et annonces, maquette A9 ; DA7.1 : annuler une annonce programmée) sur la
+   branche `a7`. Tout changement de `backend/` : arrêt avant.
 
 ## Choix faits en route
 
@@ -220,3 +221,16 @@ Depuis `frontend/admin` :
 - Le texte de l'API « expire à HH:MM UTC » est réécrit à l'heure de Brazzaville (`expires_at`).
 - Schéma `Comparison` du contrat : nommé `app__modules__admin__transactions_schemas__Comparison`
   (doublon avec la consommation) : passer par `AdminTransactionDetail["comparison"][number]`.
+
+## A6 : choix et leçons (29/11/2026)
+
+- `DetailPanel` : UN SEUL panneau du chargement à l'affichage (changer de composant perd la ligne à qui
+  rendre le focus). Les lignes du tableau apparaissent APRÈS le tableau : `findByRole` pour leur bouton.
+- `open_anomalies` d'une ligne = tout l'historique ; l'indicateur du haut = 30 derniers jours (36
+  anomalies anciennes dans la démo) : « N anomalies non traitées », en gris.
+- Journal vérifié dans un parcours par `page.request.get("/api/v1/admin/audit-logs?action=…")` (session
+  de la page) tant que l'écran A10 n'existe pas.
+- Scripts PowerShell 5.1 : UTF-8 AVEC marque d'ordre, et jamais d'apostrophe typographique (’) dans le
+  code : PowerShell la prend pour un guillemet. Démo : l'API peut mettre plus de 90 s à répondre juste
+  après l'allumage du PC.
+- Le système refuse que Claude arrête des processus lancés à la main par Loick : le lui demander.

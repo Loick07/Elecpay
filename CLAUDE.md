@@ -317,9 +317,12 @@ barre du bas revue et validée (charte `BottomNav` mise à jour, Payer 64 × 64)
 facture BT d'E²C (en-tête ElecPay, jamais l'identité d'E²C), mots-clés cachés de l'Assistance.
 1983 tests du backend, 1802 de l'application ; APK de l'itel 16,0 Mo.
 
-**L'API publique tourne sur le PC de Loick** (`https://omnivore-pardon-sixth.ngrok-free.dev`) : API, tâches et
-ngrok lancés à la main (`backend/deploy/public.ps1`) ; relancer l'API après chaque `git pull` qui touche
-`backend/`. **Ne jamais lire `backend/deploy/ngrok.env`** (secrets).
+**L'API publique tourne sur le PC de Loick** (`https://omnivore-pardon-sixth.ngrok-free.dev`) : depuis le
+29/11/2026, raccourcis « ElecPay — Démarrer / Arrêter la démo » (`backend/deploy/demarrer-demo.ps1`,
+`arreter-demo.ps1`, `creer-raccourcis.ps1` ; `DEPLOIEMENT.md` 7.6 : Docker, migrations, refus si le port 8000
+est pris, trois fenêtres titrées, veille empêchée, vérification ✅ / ❌) ; relancer la démo après chaque
+`git pull` qui touche `backend/`. **Ne jamais lire `backend/deploy/ngrok.env`** (secrets). Claude ne peut pas
+arrêter des processus lancés à la main par Loick : le lui demander.
 
 Après M1 : bouton Payer sans facture à payer → historique des paiements et « Tout est payé » (charte, décision de
 Loick du 26/11/2026). Vidéo de démonstration **en pause** le 27/11/2026, à refaire plus tard (leçons dans
@@ -387,4 +390,12 @@ rien n'est modifié), litiges ouvrir / clore (DA5.1), relecture toutes les 10 s 
 **Aucun « Marquer comme payée »** : test de composant, parcours, `tests/no-mark-as-paid.test.ts` (contrat et
 code), chacun avec contre-essai. Parcours : le client de démo paie sur l'API de test
 (`e2e/support/client-payments.ts`), 17 connexions sur 20. 476 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A6.**
+
+**A6 (Compteurs) ✅ terminé le 29/11/2026** — rapport `frontend/admin/rapports/A6.md`, CI `Admin` verte.
+`src/features/meters/` : liste (`/compteurs`, indicateurs du jour, pastilles d'état du jour, anomalies non
+traitées de tout l'historique), panneau À CÔTÉ (`MeterPanel` : index d'hier et d'aujourd'hui, explication,
+anomalies datées, dernière facture, 14 relevés), « Demander un relevé de contrôle » (note facultative) et
+« Classer sans suite » (note obligatoire), admin seulement ; relevé jamais modifié ; pas de détacher (DA6.1).
+`ConfirmWithReason` : `noun="Note"`, `optional`. Démo en un double-clic (tâche à part, 2024 tests du backend).
+485 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A7.**

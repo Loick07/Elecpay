@@ -406,4 +406,14 @@ téléphone, push phase 2), envoi immédiat avec confirmation, programmation 5 m
 Brazzaville → UTC), « Annuler l'envoi » (DA7.1), taux de lecture ; alertes automatiques : 3 coupables pour
 toute la plateforme (confirmation pour couper), 3 « toujours envoyées ». Parcours : annonce reçue par le
 client de démo (`DemoClient.notificationTitles()`). 494 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A8.**
+
+**A8 (Journal d'activité, paramètres et rôles) ✅ terminé le 29/11/2026** — rapport
+`frontend/admin/rapports/A8.md`, CI `Admin` verte, rien dans `backend/`. `src/features/journal/` (`/journal`,
+admin, LECTURE SEULE : lignes dépliables avant / après, IP et navigateur, filtres type / auteur / période /
+action ; export après le MVP, DA8.1) ; `src/features/settings/` (`/parametres?onglet=…`) : Équipe (admin ;
+super admin : inviter, changer un rôle avec motif, réinitialiser la 2FA d'un membre avec motif, DA8.2),
+Permissions (matrice lue dans l'API), Tarifs datés (super admin : nouvelle version au plus tôt demain,
+entiers sans virgule), Intégrations (aucun secret). `FormDialog` commun. Test transversal : les 14 actions
+d'A3 à A7 au journal avec leur auteur (`e2e/support/journal.ts`). Budget des connexions des parcours :
+18 / 18. 507 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A9.**

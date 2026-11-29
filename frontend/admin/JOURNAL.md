@@ -3,11 +3,13 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A7 terminée, en attente du « Continue »
+## État au 29/11/2026 : A8 terminée, en attente du « Continue »
 
+- **A8 ✅** (rapport `rapports/A8.md`) : journal d'activité (lecture seule), paramètres et rôles (équipe,
+  permissions, tarifs datés, intégrations), test transversal du journal. Rien dans `backend/`. Tout dans
+  `main`, CI `Admin` verte. Branche de travail `a8` (A9 commencera sur `a9` créée depuis `main`).
 - **A7 ✅** (rapport `rapports/A7.md`) : notifications (rédaction et destinataires comptés, envoi,
-  programmation, annulation, taux de lecture, alertes automatiques). Rien dans `backend/`. Tout dans
-  `main`, CI `Admin` verte. Branche de travail `a7` (A8 commencera sur `a8` créée depuis `main`).
+  programmation, annulation, taux de lecture, alertes automatiques).
 - **A6 ✅** (rapport `rapports/A6.md`) : compteurs (liste, panneau, relevé de contrôle, classer sans
   suite).
 - Tâche à part (accord de Loick) : démo publique en un double-clic, `backend/deploy/demarrer-demo.ps1`,
@@ -38,10 +40,10 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A7.md`).
-2. Puis **A8** (Journal d'activité, paramètres et rôles, maquettes A10 et A11 ; DA8.1 « Exporter la
-   période » masqué ; DA8.2 réinitialiser la double authentification d'un membre) sur la branche `a8`.
-   Tout changement de `backend/` : arrêt avant.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A8.md`).
+2. Puis **A9** (Tableau de bord, maquette A1 `Main.dc.html` ; DA9.1 : mois en cours seulement) sur la
+   branche `a9`. **Budget des connexions des parcours plein (18 / 18)** : réutiliser une connexion
+   existante. Tout changement de `backend/` : arrêt avant.
 
 ## Choix faits en route
 
@@ -249,3 +251,15 @@ Depuis `frontend/admin` :
 - Parcours : `DemoClient.notificationTitles()` prouve qu'une annonce arrive dans l'application.
 - Annonce programmée : envoyée par `scripts.send_announcements` (fenêtre « Tâches » de la démo publique ;
   rien sur l'API de développement).
+
+## A8 : choix et leçons (29/11/2026)
+
+- `FormDialog` (`src/components/form-dialog.tsx`) : fenêtre de formulaire commune (litiges, invitation,
+  rôle, tarif). Pour un simple motif : `ConfirmWithReason`.
+- Montants saisis → entiers par le TEXTE (`parseScaled`), jamais par un nombre à virgule.
+- Teinte douce (`bg-*-soft`) hors d'une carte : toujours sur `bg-surface-1` opaque (axe, encore vu en A8).
+- Parcours : attendre qu'une page soit prête avant de remplir (`networkidle`) ; jetons d'une minute :
+  recharger avant de regarder les cookies ; `getByLabel("Admin", { exact: true })` (sinon « Super admin ») ;
+  vérifier l'absence d'un bouton par un nom qui COMMENCE par le verbe.
+- Un passage avec `-Grep` vide `build/e2e` : copier les captures avant le passage suivant.
+- Budget des connexions des parcours : 18 / 18 (le membre invité d'A8).

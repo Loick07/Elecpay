@@ -26,7 +26,7 @@ $container = 'elecpay-mysql'
 $domain = 'https://omnivore-pardon-sixth.ngrok-free.dev'
 $dockerLimit = 180   # secondes pour Docker Desktop
 $mysqlLimit = 120    # secondes pour MySQL
-$apiLimit = 90       # secondes pour l'API
+$apiLimit = 180      # secondes pour l'API (lente juste après l'allumage du PC : vu le 29/11/2026)
 $ngrokLimit = 60     # secondes pour la vérification par ngrok
 
 function Write-Step([int]$number, [string]$text) {
@@ -168,7 +168,7 @@ try {
         throw "La fenêtre « ElecPay — API » s'est fermée : l'API n'a pas démarré."
     }
     if (-not $apiUp) {
-        throw "L'API ne répond pas sur ce PC après $apiLimit s : lisez la fenêtre « ElecPay — API »."
+        throw "L'API ne répond pas sur ce PC après $apiLimit s : lisez la fenêtre « ElecPay — API ». Juste après l'allumage du PC, elle peut être lente : attendez une minute, puis relancez « Démarrer » (il dira si la démo tourne déjà)."
     }
     Write-Host "L'API répond sur ce PC."
     $deadline = (Get-Date).AddSeconds($ngrokLimit)

@@ -234,7 +234,9 @@ test("admin : mot de passe puis code ; cookies sûrs ; nouveaux codes de secours
   await expect.poll(() => menuLabels(page)).toEqual(ADMIN_MENU);
   await page.getByRole("link", { name: "Journal d’activité" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Journal d’activité" })).toBeVisible();
-  await expect(page.getByText("Cet écran arrive à l’étape A8 du back-office.")).toBeVisible();
+  // Journal (A8) : la connexion de l'admin y est déjà ; aucune action de modification.
+  await expect(page.getByRole("list", { name: "Journal d’activité" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /supprim|modifi|effac|export/i })).toHaveCount(0);
   await expectAccessible(page);
 
   // Écran d'essai des composants (A2.3, « Terminé quand ») : tableau, filtres dans l'adresse,

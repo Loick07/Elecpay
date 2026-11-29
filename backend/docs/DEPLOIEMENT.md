@@ -182,6 +182,9 @@ fichier du projet, ni dans une conversation.**
 
 ### 7.3 Mettre en ligne (à chaque fois)
 
+**Le plus simple : le raccourci « ElecPay — Démarrer la démo »** (section 7.6) fait tout ce qui suit
+en un double-clic. À la main :
+
 Ouvre **trois fenêtres** PowerShell et laisse-les ouvertes :
 
 1. **L'API**, depuis `backend/` :
@@ -251,3 +254,46 @@ Pense à arrêter ngrok quand la démonstration ne sert pas.
 - ngrok fixe des quotas mensuels (requêtes, données) : largement suffisants pour une démonstration.
 - Pour une API joignable jour et nuit, il faudra plus tard une machine en ligne (par exemple
   Oracle Cloud), avec la même image Docker (sections 1 à 6).
+
+### 7.6 Démarrer et arrêter la démo en un double-clic
+
+Trois scripts dans `backend/deploy/` font les étapes de 7.3 sans rien taper.
+
+**Une seule fois** : créer les deux raccourcis sur le Bureau, depuis `backend/` :
+
+```powershell
+.\deploy\creer-raccourcis.ps1
+```
+
+**« ElecPay — Démarrer la démo »** (`demarrer-demo.ps1`). Une fenêtre montre chaque étape :
+
+1. Docker Desktop : lancé s'il ne tourne pas (3 min au plus), puis attente de MySQL (2 min au plus) ;
+2. `.\deploy\public.ps1 -Step migrer` : base `elecpay_public` seulement, jamais une autre ;
+3. **refus** si le port 8000 est déjà pris, avec le programme en cause. C'est le cas d'une API lancée à
+   la main : arrête-la d'abord avec `Ctrl+C`. Si la démo tourne déjà, le script le dit aussi ;
+4. trois fenêtres titrées s'ouvrent : **« ElecPay — API »**, **« ElecPay — Tâches »** et
+   **« ElecPay — ngrok »** (`ngrok http 8000 --url=omnivore-pardon-sixth.ngrok-free.dev`) ;
+5. **pas de mise en veille du PC** tant que ces fenêtres sont ouvertes. L'écran peut s'éteindre, et
+   fermer le capot d'un portable suit toujours ton réglage de Windows ;
+6. attente de l'API, puis `.\deploy\public.ps1 -Step verifier` : le résumé dit **✅ La démo tourne**
+   ou **❌**, avec la cause en français (Docker, MySQL, port pris, API, ngrok…).
+
+La fenêtre du résumé attend `Entrée` pour se fermer. Laisse les trois autres ouvertes.
+
+**« ElecPay — Arrêter la démo »** (`arreter-demo.ps1`) ferme les trois fenêtres et ce qu'elles ont
+lancé : l'API, les tâches et ngrok. La mise en veille redevient normale, puisque seules ces fenêtres
+l'empêchaient. Docker et MySQL restent lancés. Un programme lancé à la main n'est jamais touché ; s'il
+occupe encore le port 8000, le résumé le dit.
+
+Sécurité :
+
+- **aucun secret n'est affiché** : ni le contenu de `deploy\ngrok.env`, ni l'authtoken de ngrok, qui
+  reste dans la configuration de ngrok ;
+- une seule base est touchée, `elecpay_public`, par les garde-fous de `public.ps1` ;
+- `deploy\.etat-demo.json` garde seulement les numéros des trois fenêtres, sans aucun secret. Il est
+  ignoré par git.
+
+**Option, non activée : démarrer la démo avec Windows.** Rien ne le fait automatiquement. Si tu le
+veux un jour, copie le raccourci « ElecPay — Démarrer la démo » dans le dossier de démarrage
+(`Win+R`, puis `shell:startup`) ; pour l'annuler, retire-le de ce dossier. Attention : la démo serait
+alors en ligne dès que le PC s'allume.

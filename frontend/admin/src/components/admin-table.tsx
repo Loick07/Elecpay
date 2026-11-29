@@ -10,7 +10,8 @@
 // - pagination côté serveur (20 lignes, PAGE_SIZE), page et filtres dans l'adresse
 //   (`useListParams`) ; aucun tri : l'API n'en propose pas ;
 // - états : chargement (squelettes), vide (ce qui manque), erreur (message, référence, Réessayer),
-//   relecture (l'ancienne page reste affichée, atténuée) ;
+//   relecture (l'ancienne page reste affichée telle quelle, `aria-busy` : estompée, elle tombait
+//   sous le contraste minimal, vu par axe le 29/11/2026) ;
 // - aucune action d'une ligne ne peut passer une transaction en « Réussie » (aucune n'existe).
 import { createColumnHelper, type RowData, tableFeatures, useTable } from "@tanstack/react-table";
 import Link from "next/link";
@@ -159,10 +160,7 @@ export function AdminTable<T extends RowData>({
         <table
           aria-label={label}
           aria-busy={loading || refetching || undefined}
-          className={cn(
-            "text-admin-table w-full border-collapse tabular-nums",
-            refetching && "opacity-60 transition-opacity",
-          )}
+          className="text-admin-table w-full border-collapse tabular-nums"
         >
           <thead>
             <tr>

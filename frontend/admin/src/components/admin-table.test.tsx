@@ -138,3 +138,10 @@ it("page de détail : le premier élément est un LIEN ; un clic sur la ligne y 
   await userEvent.setup().click(screen.getByText("1"));
   expect(navigation.push).toHaveBeenCalledWith("/utilisateurs/2");
 });
+
+it("relecture : tableau occupé (`aria-busy`), jamais estompé (contraste)", () => {
+  renderTable({ refetching: true });
+  const table = screen.getByRole("table", { name: "Utilisateurs" });
+  expect(table).toHaveAttribute("aria-busy", "true");
+  expect(table.className).not.toMatch(/opacity/);
+});

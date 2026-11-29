@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { BillsScreen } from "@/features/bills/bills-screen";
 
-// Écran construit à l'étape A4 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A5 des maquettes : factures (étape A4 du back-office).
 export const metadata: Metadata = { title: "Factures" };
 
 export default function FacturesPage() {
-  return <ComingSoon title="Factures" step="A4" />;
+  return (
+    <Suspense>
+      <BillsScreen />
+    </Suspense>
+  );
 }

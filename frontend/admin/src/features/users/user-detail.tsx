@@ -19,6 +19,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { ApiError, describeError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import { formatDate, formatDateTime, formatDecimal, formatFcfa, formatPhone } from "@/lib/format";
+import { eventText } from "@/lib/journal";
 import { transactionStatus } from "@/lib/status/statuses";
 
 import { TeamPage } from "../shell/team-page";
@@ -316,10 +317,9 @@ function Content({
                 {user.journal.map((line, index) => (
                   <li key={`${line.at}-${index}`}>
                     <span className="text-ink-muted">{formatDateTime(line.at, now)} · </span>
-                    <span className="text-ink">{line.label}</span>
-                    {line.is_staff_action && line.actor_name ? (
-                      <span className="text-ink-muted"> · par {line.actor_name}</span>
-                    ) : null}
+                    <span className="text-ink">
+                      {eventText(line.label, line.is_staff_action ? line.actor_name : null)}
+                    </span>
                   </li>
                 ))}
               </ul>

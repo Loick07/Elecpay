@@ -273,7 +273,7 @@ describe("détail d’un utilisateur (A3)", () => {
     expect(within(summary).getByText("2 sur 11")).toBeVisible();
     expect(within(summary).getByText("MTN MoMo")).toBeVisible();
     expect(screen.getByText("Application ElecPay")).toBeVisible();
-    expect(screen.getByText("compte créé depuis l'application")).toBeVisible();
+    expect(screen.getByText("Compte créé depuis l'application")).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
 

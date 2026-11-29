@@ -8,12 +8,34 @@ import {
   passwordChangeSchema,
   passwordError,
   phoneField,
+  reasonField,
   smsCodeField,
   twoFactorCodeField,
 } from "./validation";
 
 const message = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.success ? null : (result.error?.issues[0]?.message ?? null);
+
+describe("motif ou note d’une action sensible", () => {
+  it("motif : obligatoire, limites du backend, espaces superflus retirés", () => {
+    const field = reasonField(10, 255);
+    expect(message(field.safeParse(""))).toBe("Indiquez le motif.");
+    expect(message(field.safeParse("Erreur"))).toBe("Motif trop court : 10 caractères minimum.");
+    expect(field.parse("  Index   erroné ce mois ")).toBe("Index erroné ce mois");
+  });
+
+  it("note : mêmes règles, messages au féminin ; facultative si demandé", () => {
+    const required = reasonField(5, 255, { noun: "Note" });
+    expect(message(required.safeParse(""))).toBe("Indiquez la note.");
+    expect(message(required.safeParse("Vu"))).toBe("Note trop courte : 5 caractères minimum.");
+    expect(message(required.safeParse("x".repeat(256)))).toBe(
+      "Note trop longue : 255 caractères maximum.",
+    );
+    const optional = reasonField(5, 255, { noun: "Note", optional: true });
+    expect(optional.parse("   ")).toBe("");
+    expect(message(optional.safeParse("Vu"))).toBe("Note trop courte : 5 caractères minimum.");
+  });
+});
 
 describe("mot de passe : règles et messages du backend", () => {
   it.each([

@@ -69,18 +69,33 @@ export const REASON_LIMITS = {
  * en caractères. Message plus clair que celui du backend (« Ce champ ne peut pas être vide », même
  * pour 7 caractères sur 10) ; le backend revérifie tout.
  */
-export function reasonField(min: number, max: number) {
+export function reasonField(
+  min: number,
+  max: number,
+  {
+    noun = "Motif",
+    optional = false,
+  }: {
+    /** Le mot des messages : « Motif trop court », « Note trop courte »… */
+    noun?: "Motif" | "Note";
+    /** Vide accepté (note facultative) ; sinon les mêmes limites. */
+    optional?: boolean;
+  } = {},
+) {
+  const feminine = noun === "Note";
   return z
     .string()
     .superRefine((raw, context) => {
       const length = [...normalizeFullName(raw)].length;
       const message =
         length === 0
-          ? "Indiquez le motif."
+          ? optional
+            ? null
+            : `Indiquez ${feminine ? "la note" : "le motif"}.`
           : length < min
-            ? `Motif trop court : ${min} caractères minimum.`
+            ? `${noun} trop ${feminine ? "courte" : "court"} : ${min} caractères minimum.`
             : length > max
-              ? `Motif trop long : ${max} caractères maximum.`
+              ? `${noun} trop ${feminine ? "longue" : "long"} : ${max} caractères maximum.`
               : null;
       if (message) context.addIssue({ code: "custom", message });
     })

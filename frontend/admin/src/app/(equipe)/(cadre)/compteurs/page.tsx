@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/features/shell/coming-soon";
+import { MetersScreen } from "@/features/meters/meters-screen";
 
-// Écran construit à l'étape A6 (PLAN.md) ; d'ici là, une page d'attente dans le cadre.
+// Écran A4 des maquettes : compteurs (étape A6 du back-office).
 export const metadata: Metadata = { title: "Compteurs" };
 
 export default function CompteursPage() {
-  return <ComingSoon title="Compteurs" step="A6" />;
+  return (
+    <Suspense>
+      <MetersScreen />
+    </Suspense>
+  );
 }

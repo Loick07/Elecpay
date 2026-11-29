@@ -37,6 +37,8 @@ export function ConfirmWithReason({
   confirmLabel,
   pendingLabel,
   presets,
+  noun = "Motif",
+  optional = false,
   onConfirm,
 }: {
   open: boolean;
@@ -50,10 +52,14 @@ export function ConfirmWithReason({
   pendingLabel: string;
   /** Motifs prêts à choisir ; « Autre motif » ouvre le champ libre. */
   presets?: readonly string[];
+  /** Le mot des messages d'erreur : « Motif trop court », « Note trop courte ». */
+  noun?: "Motif" | "Note";
+  /** Champ facultatif (relevé de contrôle) : vide accepté, envoyé comme `""`. */
+  optional?: boolean;
   /** Envoi à l'API ; une erreur rejetée reste affichée dans la fenêtre. */
   onConfirm: (reason: string) => Promise<unknown>;
 }) {
-  const schema = z.object({ reason: reasonField(limits.min, limits.max) });
+  const schema = z.object({ reason: reasonField(limits.min, limits.max, { noun, optional }) });
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { reason: "" },
@@ -198,7 +204,8 @@ export function ConfirmWithReason({
               />
               <p id={hintId} className="text-admin-label text-ink-muted flex justify-between gap-3">
                 <span>
-                  Au moins {limits.min} caractères. Inscrit au journal d’activité avec votre nom.
+                  {optional ? "Facultative ; sinon au moins" : "Au moins"} {limits.min} caractères.
+                  Inscrit au journal d’activité avec votre nom.
                 </span>
                 <span className={cn("tabular-nums", length > limits.max && "text-error-text")}>
                   {length} / {limits.max}

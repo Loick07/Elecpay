@@ -20,18 +20,32 @@ export function filenameFrom(header: string | null): string | null {
   return /filename="?([^";]+)"?/i.exec(header)?.[1]?.trim() ?? null;
 }
 
-export async function fetchFile(
+type FileResult = { data?: Blob; error?: unknown; response: Response };
+
+export function fetchFile(
   path: ExportPath,
   query: Record<string, string | undefined>,
 ): Promise<{ blob: Blob; filename: string | null }> {
-  let result: { data?: Blob; error?: unknown; response: Response };
+  // Les paramètres des deux exports diffèrent ; l'API valide chacun d'eux.
+  return toFile(
+    api.GET(path, { params: { query } as never, parseAs: "blob" }) as Promise<FileResult>,
+  );
+}
+
+/** PDF d'une facture pour l'équipe (DA4.1) : le même document que celui du foyer. */
+export function fetchBillPdf(billId: number): Promise<{ blob: Blob; filename: string | null }> {
+  return toFile(
+    api.GET("/api/v1/admin/bills/{bill_id}/pdf", {
+      params: { path: { bill_id: billId } },
+      parseAs: "blob",
+    }) as Promise<FileResult>,
+  );
+}
+
+async function toFile(call: Promise<FileResult>): Promise<{ blob: Blob; filename: string | null }> {
+  let result: FileResult;
   try {
-    // Les paramètres des deux exports diffèrent ; l'API valide chacun d'eux.
-    result = (await api.GET(path, { params: { query } as never, parseAs: "blob" })) as {
-      data?: Blob;
-      error?: unknown;
-      response: Response;
-    };
+    result = await call;
   } catch (error) {
     if (error instanceof ApiError) throw error;
     throw networkError();

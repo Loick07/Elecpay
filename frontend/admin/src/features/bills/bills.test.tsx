@@ -445,3 +445,73 @@ describe("fiche d’une facture (A6)", () => {
     expect(await screen.findByText("Cette facture n’existe pas")).toBeVisible();
   });
 });
+
+describe("« Télécharger le PDF » (DA4.1)", () => {
+  function captureDownloads() {
+    const saved: string[] = [];
+    URL.createObjectURL = vi.fn(() => "blob:essai");
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    return saved;
+  }
+
+  it("support : le PDF du foyer, enregistré sous son nom ; l’historique est relu", async () => {
+    const saved = captureDownloads();
+    let detailReads = 0;
+    server.use(
+      ...session("support"),
+      http.get(apiUrl("/admin/bills/1"), () => {
+        detailReads += 1;
+        return HttpResponse.json(detail({ can_cancel: false }));
+      }),
+      http.get(
+        apiUrl("/admin/bills/1/pdf"),
+        () =>
+          new HttpResponse("%PDF-1.4 essai", {
+            headers: {
+              "content-type": "application/pdf",
+              "content-disposition": 'attachment; filename="facture-20261103000121.pdf"',
+            },
+          }),
+      ),
+    );
+    renderInShell(<BillDetail id={1} />);
+    const button = await screen.findByRole("button", { name: "Télécharger le PDF" });
+    expect(button).toHaveAccessibleDescription("Données personnelles : inscrit au journal.");
+    await userEvent.setup().click(button);
+    expect(
+      await screen.findByText(
+        "PDF téléchargé : facture-20261103000121.pdf. Téléchargement inscrit au journal.",
+      ),
+    ).toBeVisible();
+    expect(saved).toEqual(["facture-20261103000121.pdf"]);
+    await waitFor(() => expect(detailReads).toBe(2));
+  });
+
+  it("compteur détaché (409) : avis d’erreur avec le message de l’API", async () => {
+    const saved = captureDownloads();
+    server.use(
+      ...session("admin"),
+      http.get(apiUrl("/admin/bills/1"), () => HttpResponse.json(detail())),
+      http.get(apiUrl("/admin/bills/1/pdf"), () =>
+        apiError(409, "BILL_PDF_UNAVAILABLE", "Compteur détaché de son foyer : PDF indisponible.", {
+          requestId: "ref-pdf-1",
+        }),
+      ),
+    );
+    renderInShell(<BillDetail id={1} />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Télécharger le PDF" }));
+    expect(
+      await screen.findByText(
+        "PDF indisponible. Compteur détaché de son foyer : PDF indisponible. (référence : ref-pdf-1)",
+      ),
+    ).toBeVisible();
+    expect(saved).toEqual([]);
+  });
+});

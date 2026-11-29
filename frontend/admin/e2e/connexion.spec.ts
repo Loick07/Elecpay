@@ -114,6 +114,11 @@ test("support : connecté sans code ; Mon compte recommande la double authentifi
   await expect(page.getByRole("region", { name: "Lignes de la facture" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Annuler la facture|Réémettre/ })).toHaveCount(0);
   await expect(page.locator("main input, main textarea, main select")).toHaveCount(0);
+  // PDF (DA4.1) : le support le télécharge aussi ; le téléchargement est inscrit au journal.
+  const supportPdf = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Télécharger le PDF" }).click();
+  expect((await supportPdf).suggestedFilename()).toMatch(/\.pdf$/);
+  await expect(page.getByText(/téléchargé le PDF d'une facture/).first()).toBeVisible();
 
   await page.getByRole("link", { name: "Mon compte" }).click();
   await expect(page).toHaveURL(/\/mon-compte$/);
@@ -300,6 +305,14 @@ test("admin : mot de passe puis code ; cookies sûrs ; nouveaux codes de secours
   await expect(page.locator("main input, main textarea, main select")).toHaveCount(0);
   await expectAccessible(page);
   await capture(page, "facture-detail");
+  const adminPdf = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Télécharger le PDF" }).click();
+  expect((await adminPdf).suggestedFilename()).toMatch(/\.pdf$/);
+  await expect(
+    page
+      .getByRole("region", { name: "Historique" })
+      .getByText("Administrateur Démo a téléchargé le PDF d'une facture"),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler la facture" }).click();
   const cancel = page.getByRole("alertdialog");

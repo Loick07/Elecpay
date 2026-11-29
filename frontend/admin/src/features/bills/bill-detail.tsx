@@ -35,6 +35,7 @@ import { billStatus, transactionStatus } from "@/lib/status/statuses";
 import { TeamPage } from "../shell/team-page";
 import { OPERATOR_LABELS } from "../users/user-labels";
 import { BillActions } from "./bill-actions";
+import { BillPdfButton } from "./bill-pdf-button";
 import { billsKeys, lineDetail, subtotalAfter } from "./bill-labels";
 
 type Bill = components["schemas"]["AdminBillDetail"];
@@ -192,7 +193,10 @@ function Content({
             {bill.paid_at ? ` · payée le ${formatDateTime(bill.paid_at, now)}` : ""}
           </p>
         </div>
-        <BillActions bill={bill} />
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          <BillPdfButton billId={bill.id} reference={bill.reference} />
+          <BillActions bill={bill} />
+        </div>
       </section>
 
       <div className="flex justify-end">

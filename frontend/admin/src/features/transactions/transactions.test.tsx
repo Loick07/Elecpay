@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiUrl, healthHandler, shellHandlers, teamMember } from "@/test/api";
+import { apiError, apiUrl, healthHandler, shellHandlers, teamMember } from "@/test/api";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
@@ -19,6 +19,7 @@ import {
   statusNote,
   timelineDetail,
 } from "./transaction-labels";
+import { TransactionDetail } from "./transaction-detail";
 import { TransactionsScreen } from "./transactions-screen";
 
 type Role = "support" | "admin" | "super_admin";
@@ -276,5 +277,444 @@ describe("liste des transactions (A7)", () => {
     expect(list.searchParams.get("status")).toBeNull();
     expect(list.searchParams.get("day")).toBeNull();
     expect(list.searchParams.get("operator")).toBeNull();
+  });
+});
+
+function detail(overrides: Record<string, unknown> = {}) {
+  return {
+    ...transactionRow(4815),
+    provider: "simulated",
+    provider_ref: "SIM-7F3C1E9A52B4D001",
+    idempotency_key: "7f3c1e9a-52b4-4d0e-9c1a-1b2c3d4e5f60",
+    pin_entered_at: minutesAgo(13),
+    expires_at: minutesAgo(4),
+    bill_lock: {
+      bill_id: 96,
+      bill_reference: "20261103000096",
+      bill_status: "pending_payment",
+      amount_total: 38575,
+      locked_by_this_transaction: true,
+    },
+    operator_view: null,
+    comparison: [
+      { field: "amount", label: "Montant (FCFA)", elecpay: "38575", operator: null, matches: null },
+      {
+        field: "phone_number",
+        label: "Numéro débité",
+        elecpay: "+242 06 *** ** 45",
+        operator: null,
+        matches: null,
+      },
+      {
+        field: "provider_ref",
+        label: "Référence opérateur",
+        elecpay: "SIM-7F3C1E9A52B4D001",
+        operator: null,
+        matches: null,
+      },
+      { field: "status", label: "Statut", elecpay: "en_attente", operator: null, matches: null },
+    ],
+    anomalies: [],
+    timeline: [
+      {
+        at: minutesAgo(14),
+        action: "payment.requested",
+        label: "Demande de débit envoyée à l'opérateur",
+        actor_name: null,
+        detail: "MTN MoMo · +242 06 *** ** 45 · expire à 13:41 UTC sans code PIN",
+      },
+      {
+        at: minutesAgo(13),
+        action: "payment.pin_entered",
+        label: "Code PIN saisi par le payeur",
+        actor_name: null,
+        detail: null,
+      },
+    ],
+    disputes: [],
+    can_recheck: true,
+    can_open_dispute: true,
+    ...overrides,
+  };
+}
+
+const checkedView = {
+  checked_at: minutesAgo(1),
+  checked_by: "Admin Démo",
+  state: "succeeded",
+  provider_ref: "SIM-7F3C1E9A52B4D001",
+  amount: 38575,
+  failure_reason: null,
+};
+
+const reconciled = [
+  { field: "amount", label: "Montant (FCFA)", elecpay: "38575", operator: "38575", matches: true },
+  {
+    field: "phone_number",
+    label: "Numéro débité",
+    elecpay: "+242 06 *** ** 45",
+    operator: null,
+    matches: null,
+  },
+  {
+    field: "provider_ref",
+    label: "Référence opérateur",
+    elecpay: "SIM-7F3C1E9A52B4D001",
+    operator: "SIM-7F3C1E9A52B4D001",
+    matches: true,
+  },
+  { field: "status", label: "Statut", elecpay: "reussie", operator: "succeeded", matches: true },
+];
+
+/** Aucun bouton ni lien qui ferait passer un paiement à « payé » à la main. */
+function expectNoManualSuccess() {
+  expect(
+    screen.queryByRole("button", {
+      name: /marquer|forcer|valider le paiement|confirmer le paiement/i,
+    }),
+  ).toBeNull();
+  expect(screen.queryByRole("link", { name: /marquer|forcer/i })).toBeNull();
+}
+
+describe("détail et rapprochement (A8)", () => {
+  const detailHandler = (data: Record<string, unknown>) =>
+    http.get(apiUrl("/admin/transactions/4815"), () => HttpResponse.json(data));
+
+  it("support : rapprochement « Jamais vérifiée », chronologie, clé, verrou ; aucune action ; axe", async () => {
+    server.use(...session("support"));
+    server.use(detailHandler(detail()));
+    const { container } = renderInShell(<TransactionDetail id={4815} />);
+    expect(await screen.findByRole("heading", { level: 1, name: /MTN MoMo · / })).toBeVisible();
+    const comparison = screen.getByRole("region", { name: "Rapprochement ElecPay ↔ opérateur" });
+    expect(within(comparison).getByText(/Jamais vérifiée par l’équipe/)).toBeVisible();
+    expect(within(comparison).getAllByText("Jamais vérifiée")).toHaveLength(4);
+    const timeline = screen.getByRole("complementary", { name: "Chronologie" });
+    expect(within(timeline).getByText("Demande de débit envoyée à l'opérateur")).toBeVisible();
+    expect(within(timeline).getByText("Code PIN saisi par le payeur")).toBeVisible();
+    // Expiration à l'heure de Brazzaville, comme toutes les autres heures (jamais « UTC »).
+    expect(within(timeline).getByText(/expire à \d{2}:\d{2} sans code PIN$/)).toBeVisible();
+    expect(within(timeline).queryByText(/UTC/)).toBeNull();
+    expect(within(timeline).getByText("7f3c1e9a-52b4-4d0e-9c1a-1b2c3d4e5f60")).toBeVisible();
+    expect(within(timeline).getByText(/verrouillée pendant la transaction/)).toBeVisible();
+    expect(screen.getByText(/Opérateur simulé \(mode démo\)/)).toBeVisible();
+    expect(screen.getByText(/relue automatiquement toutes les 10 s/)).toBeVisible();
+    // Support : ni relance, ni litige ; jamais « Marquer comme payée ».
+    expect(screen.queryByRole("button", { name: /Relancer la vérification/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ouvrir un litige" })).toBeNull();
+    expect(screen.getByText(/transmettez à un administrateur/, { selector: "span" })).toBeVisible();
+    expectNoManualSuccess();
+    expect(container.querySelectorAll("input, textarea, select")).toHaveLength(0);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("admin : relance → l’opérateur confirme ; avis, lien vers la facture, détail relu ; aucun « marquer »", async () => {
+    let rechecked = false;
+    let rechecks = 0;
+    server.use(...session("admin"));
+    server.use(
+      http.get(apiUrl("/admin/transactions/4815"), () =>
+        HttpResponse.json(
+          rechecked
+            ? detail({
+                status: "reussie",
+                confirmed_at: minutesAgo(0),
+                operator_view: checkedView,
+                comparison: reconciled,
+                bill_lock: {
+                  ...detail().bill_lock,
+                  bill_status: "paid",
+                  locked_by_this_transaction: false,
+                },
+              })
+            : detail(),
+        ),
+      ),
+      http.post(apiUrl("/admin/transactions/4815/recheck"), () => {
+        rechecks += 1;
+        rechecked = true;
+        return HttpResponse.json({
+          transaction_id: 4815,
+          status_before: "en_attente",
+          status_after: "reussie",
+          operator_state: "succeeded",
+          outcome: "succeeded",
+          message: "L'opérateur a confirmé le débit : paiement réussi, facture payée, reçu émis.",
+        });
+      }),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    expectNoManualSuccess();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Relancer la vérification auprès de l’opérateur" }),
+    );
+    expect(
+      await screen.findByText(/L'opérateur a confirmé le débit : paiement réussi/),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Voir la facture N° 20261103000096" })).toHaveAttribute(
+      "href",
+      "/factures/96",
+    );
+    const comparison = screen.getByRole("region", { name: "Rapprochement ElecPay ↔ opérateur" });
+    expect(await within(comparison).findByText("Rapprochée")).toBeVisible();
+    expect(within(comparison).getByText("Liée")).toBeVisible();
+    expect(
+      within(comparison).getByText(/Dernière vérification le .* par Admin Démo/),
+    ).toBeVisible();
+    expect(rechecks).toBe(1);
+    expectNoManualSuccess();
+  });
+
+  it("admin : opérateur injoignable (503) : rien n’est modifié, réessayer plus tard, référence", async () => {
+    server.use(...session("admin"));
+    server.use(
+      detailHandler(detail()),
+      http.post(apiUrl("/admin/transactions/4815/recheck"), () =>
+        apiError(
+          503,
+          "PAYMENT_PROVIDER_UNAVAILABLE",
+          "Le service de paiement ne répond pas. Réessayez dans quelques instants.",
+          { requestId: "ref-op-503" },
+        ),
+      ),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: "Relancer la vérification auprès de l’opérateur",
+      }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "MTN MoMo ne répond pas : rien n’a été modifié. Réessayez plus tard.",
+    );
+    expect(alert).toHaveTextContent("Référence : ref-op-503");
+    expect(screen.getByRole("button", { name: /Relancer la vérification/ })).toBeEnabled();
+  });
+
+  it("admin : réponse contradictoire : avis « rien n’est modifié », à rapprocher, anomalies listées", async () => {
+    let rechecked = false;
+    server.use(...session("admin"));
+    server.use(
+      http.get(apiUrl("/admin/transactions/4815"), () =>
+        HttpResponse.json(
+          detail({
+            status: "echouee",
+            failure_reason: "Solde insuffisant",
+            to_reconcile: rechecked,
+            operator_view: rechecked ? checkedView : null,
+            anomalies: rechecked
+              ? [
+                  {
+                    at: minutesAgo(0),
+                    action: "payment.provider_conflict",
+                    label: "réponse contradictoire de l'opérateur (à rapprocher)",
+                    detail: {},
+                  },
+                ]
+              : [],
+          }),
+        ),
+      ),
+      http.post(apiUrl("/admin/transactions/4815/recheck"), () => {
+        rechecked = true;
+        return HttpResponse.json({
+          transaction_id: 4815,
+          status_before: "echouee",
+          status_after: "echouee",
+          operator_state: "succeeded",
+          outcome: "conflict",
+          message: "Réponse contradictoire avec ElecPay : rien n'est modifié, anomalie signalée.",
+        });
+      }),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    expect(
+      await screen.findByText("Motif donné par l’opérateur : Solde insuffisant"),
+    ).toBeVisible();
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: "Relancer la vérification auprès de l’opérateur",
+      }),
+    );
+    expect(await screen.findByText(/Réponse contradictoire avec ElecPay/)).toBeVisible();
+    expect(await screen.findByText(/À rapprocher : anomalie signalée/)).toBeVisible();
+    expect(
+      screen.getByText(/Réponse contradictoire de l'opérateur \(à rapprocher\) ·/),
+    ).toBeVisible();
+  });
+
+  it("sans référence chez l’opérateur : pas de relance, la raison est dite", async () => {
+    server.use(...session("admin"));
+    server.use(
+      detailHandler(
+        detail({
+          status: "echouee",
+          provider_ref: null,
+          failure_reason: "Le service de paiement ne répond pas.",
+          can_recheck: false,
+        }),
+      ),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    expect(await screen.findByText(/La demande n’a jamais atteint l’opérateur/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Relancer la vérification/ })).toBeNull();
+  });
+
+  it("litige : ouvrir (motif court refusé, référence du SMS), puis clore avec la conclusion", async () => {
+    const sent: { path: string; body: unknown }[] = [];
+    let state: "none" | "open" | "closed" = "none";
+    const dispute = {
+      id: 7,
+      status: "open",
+      reason: "Le client affirme avoir été débité",
+      customer_reference: "MP261112.1431.C77812",
+      opened_by: "Admin Démo",
+      opened_at: minutesAgo(2),
+      resolution: null,
+      resolution_note: null,
+      resolved_by: null,
+      resolved_at: null,
+    };
+    const closed = {
+      ...dispute,
+      status: "closed",
+      resolution: "no_debit",
+      resolution_note: "MTN confirme : aucun débit",
+      resolved_by: "Admin Démo",
+      resolved_at: minutesAgo(1),
+    };
+    server.use(...session("admin"));
+    server.use(
+      http.get(apiUrl("/admin/transactions/4815"), () =>
+        HttpResponse.json(
+          detail({
+            status: "echouee",
+            failure_reason: "Solde insuffisant",
+            open_dispute: state === "open",
+            can_open_dispute: state !== "open",
+            disputes: state === "none" ? [] : [state === "open" ? dispute : closed],
+          }),
+        ),
+      ),
+      http.post(apiUrl("/admin/transactions/4815/disputes"), async ({ request }) => {
+        sent.push({ path: "open", body: await request.json() });
+        state = "open";
+        return HttpResponse.json(dispute, { status: 201 });
+      }),
+      http.post(apiUrl("/admin/transactions/4815/disputes/7/close"), async ({ request }) => {
+        sent.push({ path: "close", body: await request.json() });
+        state = "closed";
+        return HttpResponse.json(closed);
+      }),
+    );
+    const { container } = renderInShell(<TransactionDetail id={4815} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Ouvrir un litige" }));
+    const openDialog = await screen.findByRole("alertdialog", {
+      name: "Ouvrir un litige sur TX-00004815 ?",
+    });
+    expect(within(openDialog).getByLabelText("Motif (obligatoire)")).toHaveFocus();
+    await user.type(within(openDialog).getByLabelText("Motif (obligatoire)"), "Débité");
+    await user.type(within(openDialog).getByLabelText(/Référence du SMS/), "MP");
+    await user.click(within(openDialog).getByRole("button", { name: "Ouvrir le litige" }));
+    expect(
+      await within(openDialog).findByText("Motif trop court : 10 caractères minimum."),
+    ).toBeVisible();
+    expect(
+      within(openDialog).getByText("Référence trop courte : 3 caractères minimum."),
+    ).toBeVisible();
+    expect(await axeViolations(container.ownerDocument.body)).toEqual([]);
+    expect(sent).toEqual([]);
+    await user.clear(within(openDialog).getByLabelText("Motif (obligatoire)"));
+    await user.type(
+      within(openDialog).getByLabelText("Motif (obligatoire)"),
+      "Le client affirme avoir été débité",
+    );
+    await user.type(within(openDialog).getByLabelText(/Référence du SMS/), "261112.1431.C77812");
+    await user.click(within(openDialog).getByRole("button", { name: "Ouvrir le litige" }));
+    expect(
+      await screen.findByText("Litige ouvert. La transaction et la facture ne changent pas."),
+    ).toBeVisible();
+    expect(sent[0]).toEqual({
+      path: "open",
+      body: {
+        reason: "Le client affirme avoir été débité",
+        customer_reference: "MP261112.1431.C77812",
+      },
+    });
+
+    const litiges = screen.getByRole("region", { name: "Litiges" });
+    await user.click(await within(litiges).findByRole("button", { name: "Clore le litige" }));
+    const closeDialog = await screen.findByRole("alertdialog", {
+      name: "Clore le litige sur TX-00004815 ?",
+    });
+    await user.click(within(closeDialog).getByRole("button", { name: "Clore le litige" }));
+    expect(
+      await within(closeDialog).findByText("Choisissez la conclusion de l’opérateur."),
+    ).toBeVisible();
+    await user.click(within(closeDialog).getByLabelText("Aucun débit chez l’opérateur"));
+    await user.type(
+      within(closeDialog).getByLabelText("Note (obligatoire)"),
+      "MTN confirme : aucun débit",
+    );
+    await user.click(within(closeDialog).getByRole("button", { name: "Clore le litige" }));
+    expect(
+      await screen.findByText(
+        "Litige clos. La conclusion est enregistrée, sans rien changer au paiement.",
+      ),
+    ).toBeVisible();
+    expect(sent[1]).toEqual({
+      path: "close",
+      body: { resolution: "no_debit", note: "MTN confirme : aucun débit" },
+    });
+    expect(await within(litiges).findByText("Litige clos")).toBeVisible();
+    expect(within(litiges).getByText("Aucun débit chez l’opérateur")).toBeVisible();
+    expect(within(litiges).queryByRole("button", { name: "Clore le litige" })).toBeNull();
+    // La transaction reste « Échouée » : un litige ne la change jamais.
+    expect(screen.getAllByText("Échouée")[0]).toBeVisible();
+  });
+
+  it("litige déjà ouvert (409) : message et référence dans la fenêtre, motif gardé", async () => {
+    server.use(...session("admin"));
+    server.use(
+      detailHandler(detail({ status: "echouee" })),
+      http.post(apiUrl("/admin/transactions/4815/disputes"), () =>
+        apiError(
+          409,
+          "TRANSACTION_ACTION_REFUSED",
+          "Un litige est déjà ouvert sur cette transaction.",
+          {
+            requestId: "ref-litige-2",
+          },
+        ),
+      ),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Ouvrir un litige" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(
+      within(dialog).getByLabelText("Motif (obligatoire)"),
+      "Le client affirme avoir été débité",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Ouvrir le litige" }));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Un litige est déjà ouvert sur cette transaction.");
+    expect(alert).toHaveTextContent("Référence : ref-litige-2");
+    expect(within(dialog).getByLabelText("Motif (obligatoire)")).toHaveValue(
+      "Le client affirme avoir été débité",
+    );
+  });
+
+  it("transaction inexistante : « Cette transaction n’existe pas »", async () => {
+    server.use(...session("admin"));
+    server.use(
+      http.get(apiUrl("/admin/transactions/4815"), () =>
+        apiError(404, "TRANSACTION_NOT_FOUND", "Transaction introuvable."),
+      ),
+    );
+    renderInShell(<TransactionDetail id={4815} />);
+    expect(await screen.findByText("Cette transaction n’existe pas")).toBeVisible();
   });
 });

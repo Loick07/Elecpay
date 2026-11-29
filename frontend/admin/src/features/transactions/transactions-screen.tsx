@@ -177,7 +177,7 @@ export function TransactionsScreen() {
             ? `Indicateurs du ${formatDayMonth(calendarDate(today.day))}`
             : "Indicateurs du jour"
         }
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
         <AdminKpi
           label="Encaissé aujourd’hui"
@@ -229,7 +229,7 @@ export function TransactionsScreen() {
         />
         <SearchField
           label="Rechercher une transaction"
-          placeholder="Référence TX, référence opérateur, numéro, facture ou payeur"
+          placeholder="Référence, numéro, facture ou payeur"
           value={filters.q}
           onSearch={(q) => update({ q })}
         />

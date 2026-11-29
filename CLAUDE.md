@@ -398,4 +398,12 @@ anomalies datées, dernière facture, 14 relevés), « Demander un relevé de co
 « Classer sans suite » (note obligatoire), admin seulement ; relevé jamais modifié ; pas de détacher (DA6.1).
 `ConfirmWithReason` : `noun="Note"`, `optional`. Démo en un double-clic (tâche à part, 2024 tests du backend).
 485 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A7.**
+
+**A7 (Notifications et annonces) ✅ terminé le 29/11/2026** — rapport `frontend/admin/rapports/A7.md`, CI
+`Admin` verte, rien dans `backend/`. `src/features/announcements/` (`/notifications`) : rédaction (admin ;
+destinataires tous / retard / quartier / client, NOMBRE lu à `/announcements/audience` avant l'envoi, aperçu
+téléphone, push phase 2), envoi immédiat avec confirmation, programmation 5 min – 90 jours (heure de
+Brazzaville → UTC), « Annuler l'envoi » (DA7.1), taux de lecture ; alertes automatiques : 3 coupables pour
+toute la plateforme (confirmation pour couper), 3 « toujours envoyées ». Parcours : annonce reçue par le
+client de démo (`DemoClient.notificationTitles()`). 494 tests + 11 parcours.
+**En attente du « Continue » de Loick avant A8.**

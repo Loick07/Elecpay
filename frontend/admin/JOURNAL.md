@@ -3,11 +3,13 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A6 terminée, en attente du « Continue »
+## État au 29/11/2026 : A7 terminée, en attente du « Continue »
 
+- **A7 ✅** (rapport `rapports/A7.md`) : notifications (rédaction et destinataires comptés, envoi,
+  programmation, annulation, taux de lecture, alertes automatiques). Rien dans `backend/`. Tout dans
+  `main`, CI `Admin` verte. Branche de travail `a7` (A8 commencera sur `a8` créée depuis `main`).
 - **A6 ✅** (rapport `rapports/A6.md`) : compteurs (liste, panneau, relevé de contrôle, classer sans
-  suite). Tout dans `main`, CI `Admin` verte. Branche de travail `a6` (A7 commencera sur `a7` créée
-  depuis `main`).
+  suite).
 - Tâche à part (accord de Loick) : démo publique en un double-clic, `backend/deploy/demarrer-demo.ps1`,
   `arreter-demo.ps1`, raccourcis (`creer-raccourcis.ps1`), `DEPLOIEMENT.md` 7.6, `tests/test_deploy_demo.py`.
 - **A5 ✅**, **A4 ✅**, **A3 ✅**, **A2 ✅**, **A1 ✅**, **A0 ✅** (rapports dans `rapports/`).
@@ -36,9 +38,10 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A6.md`).
-2. Puis **A7** (Notifications et annonces, maquette A9 ; DA7.1 : annuler une annonce programmée) sur la
-   branche `a7`. Tout changement de `backend/` : arrêt avant.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A7.md`).
+2. Puis **A8** (Journal d'activité, paramètres et rôles, maquettes A10 et A11 ; DA8.1 « Exporter la
+   période » masqué ; DA8.2 réinitialiser la double authentification d'un membre) sur la branche `a8`.
+   Tout changement de `backend/` : arrêt avant.
 
 ## Choix faits en route
 
@@ -234,3 +237,15 @@ Depuis `frontend/admin` :
   code : PowerShell la prend pour un guillemet. Démo : l'API peut mettre plus de 90 s à répondre juste
   après l'allumage du PC.
 - Le système refuse que Claude arrête des processus lancés à la main par Loick : le lui demander.
+
+## A7 : choix et leçons (29/11/2026)
+
+- L'API ne coupe que 3 alertes (`due_soon`, `overdue`, `high_consumption`) : les 3 autres de la maquette
+  sont « Toujours envoyée », sans interrupteur. Limites du backend (titre 3–120, message 10–500).
+- Lint `react-hooks/purity` : jamais `Date.now()` pendant l'affichage (bornes calculées au clic).
+- Pourcentages : `formatPercent` (espace insécable), jamais `${n} %`.
+- Données de test MSW : les typer avec le schéma du contrat (`components["schemas"]["…"]`), sinon le
+  type déduit est trop étroit (`null`).
+- Parcours : `DemoClient.notificationTitles()` prouve qu'une annonce arrive dans l'application.
+- Annonce programmée : envoyée par `scripts.send_announcements` (fenêtre « Tâches » de la démo publique ;
+  rien sur l'API de développement).

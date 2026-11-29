@@ -20,7 +20,7 @@ DA11.1, avec arrêt avant de toucher `backend/`) et `AUTONOMIE.md` (la méthode 
 | A4 | Factures | A5, A6 | ✅ terminé le 29/11/2026 (`rapports/A4.md`) |
 | A5 | Transactions et rapprochement | A7, A8 | ✅ terminé le 29/11/2026 (`rapports/A5.md`) |
 | A6 | Compteurs | A4 | ✅ terminé le 29/11/2026 (`rapports/A6.md`) |
-| A7 | Notifications et annonces | A9 | à faire |
+| A7 | Notifications et annonces | A9 | ✅ terminé le 29/11/2026 (`rapports/A7.md`) |
 | A8 | Journal d'activité, paramètres et rôles | A10, A11 | à faire |
 | A9 | Tableau de bord | A1 | à faire |
 | A10 | Finitions : accessibilité, sécurité, parcours complet | les 11 | à faire |

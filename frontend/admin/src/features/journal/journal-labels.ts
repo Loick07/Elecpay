@@ -45,6 +45,9 @@ const KEY_LABELS: Record<string, string> = {
   sessions_closed: "sessions fermées",
   household_id: "foyer",
   scheduled_at: "programmée pour",
+  due_soon: "échéance proche",
+  overdue: "facture en retard",
+  high_consumption: "consommation inhabituelle",
 };
 
 /** État avant ou après, une ligne par clé (« statut : annulee ») ; `null` si rien. */
@@ -84,6 +87,8 @@ export function entityLink(
       return { text: `annonce n° ${id}`, href: null };
     case "tariff":
       return { text: `tarif n° ${id}`, href: null };
+    case "alert_settings":
+      return { text: "alertes automatiques", href: null };
     default:
       return { text: `${entry.entity_type} n° ${id}`, href: null };
   }

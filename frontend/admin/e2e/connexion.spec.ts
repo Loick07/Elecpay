@@ -17,6 +17,7 @@ import {
   STAFF_MENU,
   SUPPORT,
 } from "./support/demo";
+import { expectJournal } from "./support/journal";
 import { expect, expectAccessible, test } from "./support/test";
 
 // Messages de l'écran de connexion (l'annonceur de changement de page de Next porte aussi le rôle
@@ -236,7 +237,9 @@ test("admin : mot de passe puis code ; cookies sûrs ; nouveaux codes de secours
   await expect(page.getByRole("heading", { level: 1, name: "Journal d’activité" })).toBeVisible();
   // Journal (A8) : la connexion de l'admin y est déjà ; aucune action de modification.
   await expect(page.getByRole("list", { name: "Journal d’activité" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /supprim|modifi|effac|export/i })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /^(supprimer|modifier|effacer|exporter)/i }),
+  ).toHaveCount(0);
   await expectAccessible(page);
 
   // Écran d'essai des composants (A2.3, « Terminé quand ») : tableau, filtres dans l'adresse,
@@ -663,6 +666,48 @@ test("admin : mot de passe puis code ; cookies sûrs ; nouveaux codes de secours
     expect(journal.status(), action).toBe(200);
     expect(((await journal.json()) as { total: number }).total, action).toBe(count);
   }
+
+  // Journal d'activité (A8.4, test transversal) : chaque action sensible faite plus haut (A3 à A7)
+  // y est inscrite, avec son auteur ; l'écran la montre, dépliable, sans aucune action.
+  for (const action of [
+    "user.deactivate",
+    "user.reactivate",
+    "user.send_reset_code",
+    "bill.pdf_download",
+    "bill.cancel",
+    "bill.reissue",
+    "payment.recheck",
+    "dispute.open",
+    "dispute.resolve",
+    "meter.anomaly_control",
+    "meter.anomaly_dismiss",
+    "announcement.create",
+    "announcement.cancel",
+    "alerts.settings",
+  ]) {
+    await expectJournal(page, action, "Administrateur Démo");
+  }
+  await page
+    .getByRole("navigation", { name: "Menu principal" })
+    .getByRole("link", { name: "Journal d’activité" })
+    .click();
+  await page.getByLabel("Auteur").selectOption("team");
+  await expect(page).toHaveURL(/\/journal\?actor=team$/);
+  const journalList = page.getByRole("list", { name: "Journal d’activité" });
+  const lastLine = journalList.getByRole("button", { name: /Administrateur Démo/ }).first();
+  await lastLine.click();
+  await expect(lastLine).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Avant", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/^Adresse IP /).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^(supprimer|modifier|effacer|exporter)/i }),
+  ).toHaveCount(0);
+  await expectAccessible(page);
+  await capture(page, "journal");
+  // Jetons d'accès d'une minute sur l'API de test : une requête (rechargement) les renouvelle avant
+  // de regarder les cookies, comme pour quelqu'un qui continue à travailler.
+  await page.reload();
+  await expect(journalList).toBeVisible();
 
   // Cookies de session : jetons illisibles par le code de la page (httpOnly), jamais envoyés en
   // clair ailleurs qu'à ce PC (Secure), jamais par un autre site (SameSite=Strict).

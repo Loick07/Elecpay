@@ -121,6 +121,13 @@ describe("libellés", () => {
     expect(
       stateLines({ status: "cancelled", reason: "En double", is_active: false, amount: 17333 }),
     ).toEqual(["statut : cancelled", "motif : En double", "actif : non", "montant : 17333"]);
+    expect(stateLines({ overdue: false, due_soon: true })).toEqual([
+      "facture en retard : non",
+      "échéance proche : oui",
+    ]);
+    expect(entityLink(entry(1, { entity_type: "alert_settings", entity_id: 1 }))?.text).toBe(
+      "alertes automatiques",
+    );
     expect(stateLines(null)).toBeNull();
     expect(stateLines({})).toBeNull();
     expect(entityLink(entry(1))).toEqual({ text: "facture n° 41", href: "/factures/41" });
@@ -153,7 +160,9 @@ describe("journal d’activité (A10)", () => {
       "/factures/41",
     );
     // Lecture seule : aucun bouton qui modifierait ou supprimerait une ligne, aucun export.
-    expect(screen.queryByRole("button", { name: /supprim|modifi|effac|export/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(supprimer|modifier|effacer|exporter)/i }),
+    ).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
 

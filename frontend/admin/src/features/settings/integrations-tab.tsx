@@ -80,11 +80,15 @@ export function IntegrationsTab() {
         </dd>
       </dl>
       {data.demo_mode ? (
-        <p className="border-current-text bg-current-soft text-ink rounded-md border border-dashed p-4 text-[13px] leading-5">
-          <strong className="text-current-text font-semibold">Mode démo actif.</strong> Les clients
-          voient le badge « Mode démo » et chaque reçu porte la mention. Il ne se désactive qu’une
-          fois les vraies intégrations branchées et testées.
-        </p>
+        // Teinte douce sur une base BLANCHE opaque : sur le fond de page, le contraste baissait
+        // (vu par axe le 29/11/2026, comme les badges en A2).
+        <div className="bg-surface-1 rounded-md">
+          <p className="border-current-text bg-current-soft text-ink rounded-md border border-dashed p-4 text-[13px] leading-5">
+            <strong className="text-current-text font-semibold">Mode démo actif.</strong> Les
+            clients voient le badge « Mode démo » et chaque reçu porte la mention. Il ne se
+            désactive qu’une fois les vraies intégrations branchées et testées.
+          </p>
+        </div>
       ) : null}
     </div>
   );

@@ -61,6 +61,9 @@ export async function refreshSession(
   } catch {
     return "unreachable";
   }
+  // Réponse lue jusqu'au bout (seul son statut compte) : sinon le navigateur la garde ouverte
+  // (revue A10.1 : la requête restait « en cours » après chaque rafraîchissement).
+  await response.arrayBuffer().catch(() => undefined);
   if (response.ok) return "refreshed";
   if (response.status === 401 || response.status === 403) return "expired";
   return "unreachable"; // 5xx, relais : l'API ne répond pas, la session n'est pas jugée

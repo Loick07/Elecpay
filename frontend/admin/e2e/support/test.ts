@@ -7,7 +7,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 
-import { type SessionRole, sessionFile } from "./sessions";
+import { type SessionRole, sessionFile, storeSession, trackContextApi } from "./sessions";
 
 type Guards = { pageGuards: void };
 type Options = { session: SessionRole | null };
@@ -20,6 +20,7 @@ export const test = base.extend<Guards & Options>({
   pageGuards: [
     async ({ context, session }, use) => {
       const problems: string[] = [];
+      trackContextApi(context);
       await context.addInitScript(() => {
         document.addEventListener("securitypolicyviolation", (event) => {
           console.error(
@@ -31,7 +32,7 @@ export const test = base.extend<Guards & Options>({
       for (const page of context.pages()) watch(page, problems);
       await use();
       // Jetons tournés pendant le test : le parcours suivant part de la session la plus récente.
-      if (session) await context.storageState({ path: sessionFile(session) });
+      if (session) await storeSession(context, session);
       expect(problems, "violations de la CSP ou erreurs JavaScript").toEqual([]);
     },
     { auto: true },

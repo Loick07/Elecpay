@@ -1,7 +1,7 @@
 // Connexion au back-office sur l'API de test : sans session, client refusé, mauvais mot de passe,
 // support (sans double authentification), admin (mot de passe puis code), cookies de session sûrs,
 // nouveaux codes de secours. Les connexions réussies du support et de l'admin sont ENREGISTRÉES
-// (`saveSession`) : les parcours suivants (02 à 08) les reprennent au lieu de se reconnecter.
+// (`saveSession`) : les parcours suivants les reprennent au lieu de se reconnecter.
 import { capture } from "./support/capture";
 import {
   ADMIN,

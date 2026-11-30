@@ -10,6 +10,15 @@ import { cn } from "@/lib/utils";
 
 export const SEARCH_DELAY_MS = 400;
 
+/**
+ * Champ de filtre (liste déroulante, date) des listes, avec le contour de focus de la charte.
+ * `focus-within` et non `focus-visible` : au clavier, un champ de date donne le focus à ses
+ * segments internes (jour, mois, année), et le champ lui-même n'a alors ni `:focus` ni
+ * `:focus-visible` (vu dans Chromium, revue A10.1).
+ */
+export const filterFieldClasses =
+  "text-admin-body text-ink border-line bg-surface-1 min-h-10 rounded-[10px] border px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus";
+
 export function SearchField({
   label,
   placeholder,
@@ -57,7 +66,9 @@ export function SearchField({
   }
 
   return (
-    <div className="bg-surface-1 border-line focus-within:border-current-base flex min-h-10 max-w-[420px] flex-[1_1_280px] items-center gap-2 rounded-[10px] border px-3">
+    // Focus clavier visible sur le cadre (charte : contour `focus` de 2 px, comme `:focus-visible`) :
+    // le champ, sans bordure, est dans ce cadre (revue A10.1).
+    <div className="bg-surface-1 border-line focus-within:border-current-base has-[input:focus-visible]:outline-focus flex min-h-10 max-w-[420px] flex-[1_1_280px] items-center gap-2 rounded-[10px] border px-3 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2">
       <Search aria-hidden="true" className="text-ink-muted size-4 shrink-0" />
       <label htmlFor={id} className="sr-only">
         {label}

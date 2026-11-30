@@ -100,7 +100,8 @@ function ProfileSection() {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          <dl className="text-admin-body grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-3">
+          {/* Valeurs coupées au besoin (adresse e-mail longue sur un petit écran : revue A10.1). */}
+          <dl className="text-admin-body grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-3 [&_dd]:min-w-0 [&_dd]:wrap-anywhere">
             <dt className="text-ink-muted">Nom</dt>
             <dd className="text-ink">{member.full_name}</dd>
             <dt className="text-ink-muted">Téléphone</dt>

@@ -388,6 +388,10 @@ describe("détail et rapprochement (A8)", () => {
     const comparison = screen.getByRole("region", { name: "Rapprochement ElecPay ↔ opérateur" });
     expect(within(comparison).getByText(/Jamais vérifiée par l’équipe/)).toBeVisible();
     expect(within(comparison).getAllByText("Jamais vérifiée")).toHaveLength(4);
+    // Le tableau de comparaison défile sur un petit écran : atteignable au clavier (revue A10.1).
+    expect(
+      within(comparison).getByRole("region", { name: "Comparaison ElecPay et opérateur" }),
+    ).toHaveAttribute("tabindex", "0");
     const timeline = screen.getByRole("complementary", { name: "Chronologie" });
     expect(within(timeline).getByText("Demande de débit envoyée à l'opérateur")).toBeVisible();
     expect(within(timeline).getByText("Code PIN saisi par le payeur")).toBeVisible();

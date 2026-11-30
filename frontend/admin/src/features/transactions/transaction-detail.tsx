@@ -239,7 +239,15 @@ function Content({
                   } · réponse de l’opérateur, référence ${view.provider_ref}.`
                 : "Jamais vérifiée par l’équipe : la colonne « Opérateur » se remplit à la première relance de la vérification."}
             </p>
-            <div className="overflow-x-auto">
+            <div
+              role="region"
+              aria-label="Comparaison ElecPay et opérateur"
+              // Zone qui défile sur un petit écran : atteignable au clavier (WCAG 2.1.1, règle axe
+              // « scrollable-region-focusable », revue A10.1).
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- voir ci-dessus
+              tabIndex={0}
+              className="overflow-x-auto"
+            >
               <table className="w-full border-collapse text-[13px] leading-[18px] tabular-nums">
                 <caption className="sr-only">Comparaison ElecPay et opérateur</caption>
                 <thead>

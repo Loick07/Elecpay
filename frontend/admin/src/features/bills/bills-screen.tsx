@@ -11,7 +11,7 @@ import { useId } from "react";
 import { AdminKpi } from "@/components/admin-kpi";
 import { type AdminColumn, AdminTable } from "@/components/admin-table";
 import { ExportCsvButton } from "@/components/export-csv-button";
-import { FilterChips, SearchField } from "@/components/list-filters";
+import { FilterChips, filterFieldClasses, SearchField } from "@/components/list-filters";
 import { RefreshControl } from "@/components/refresh-control";
 import { StatusBadge } from "@/components/status-badge";
 import { api, unwrap } from "@/lib/api/client";
@@ -205,7 +205,7 @@ export function BillsScreen() {
             id={monthId}
             value={month}
             onChange={(event) => update({ month: event.target.value })}
-            className="text-admin-body text-ink border-line bg-surface-1 min-h-10 rounded-[10px] border px-3"
+            className={filterFieldClasses}
           >
             <option value="">Tous les mois</option>
             {months.map((option) => (

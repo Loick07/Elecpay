@@ -13,7 +13,7 @@ export async function apiGet(page: Page, path: string): Promise<APIResponse> {
   const response = await page.request.get(path);
   if (response.status() !== 401) return response;
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   return page.request.get(path);
 }
 

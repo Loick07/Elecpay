@@ -14,6 +14,7 @@ import {
   SUPER_ADMIN,
 } from "./support/demo";
 import { expectJournal } from "./support/journal";
+import { saveSession } from "./support/sessions";
 import { expect, expectAccessible, test } from "./support/test";
 
 const CHANGED = "Superviseur2027!";
@@ -201,4 +202,6 @@ test("oublié : code de démo affiché (aucun SMS), nouveau mot de passe, connex
   const journal = page.getByRole("list", { name: "Journal d’activité" });
   await expect(journal.getByText(/a invité un membre de l'équipe/).first()).toBeVisible();
   await expect(journal.getByText(/a changé un rôle/).first()).toBeVisible();
+  // Session du super admin reprise par la revue des écrans (12-revue-super-admin), sans nouvelle connexion.
+  await saveSession(page, "super_admin");
 });

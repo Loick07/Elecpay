@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 
 import { pageSummary } from "@/components/admin-table";
-import { FilterChips } from "@/components/list-filters";
+import { FilterChips, filterFieldClasses } from "@/components/list-filters";
 import { RefreshControl } from "@/components/refresh-control";
 import { Button } from "@/components/ui/button";
 import { ErrorState, StateBlock } from "@/components/ui/state-block";
@@ -34,9 +34,6 @@ type ActorKind = components["schemas"]["ActorKind"];
 
 const FILTERS = ["domain", "action", "actor", "actor_id", "from", "to"] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-const fieldClasses =
-  "text-admin-body text-ink border-line bg-surface-1 min-h-10 rounded-[10px] border px-3";
 
 export function JournalScreen() {
   const { page, filters, update } = useListParams(FILTERS);
@@ -117,7 +114,7 @@ export function JournalScreen() {
             id={`${ids}-auteur`}
             value={actor}
             onChange={(event) => update({ actor: event.target.value, actor_id: null })}
-            className={fieldClasses}
+            className={filterFieldClasses}
           >
             {ACTOR_FILTERS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -136,7 +133,7 @@ export function JournalScreen() {
             value={from}
             max={to || undefined}
             onChange={(event) => update({ from: event.target.value })}
-            className={fieldClasses}
+            className={filterFieldClasses}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -149,7 +146,7 @@ export function JournalScreen() {
             value={to}
             min={from || undefined}
             onChange={(event) => update({ to: event.target.value })}
-            className={fieldClasses}
+            className={filterFieldClasses}
           />
         </div>
         {filters.action ? (

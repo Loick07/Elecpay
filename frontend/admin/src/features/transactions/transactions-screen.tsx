@@ -11,7 +11,7 @@ import { useId } from "react";
 
 import { AdminKpi } from "@/components/admin-kpi";
 import { type AdminColumn, AdminTable } from "@/components/admin-table";
-import { FilterChips, SearchField } from "@/components/list-filters";
+import { FilterChips, filterFieldClasses, SearchField } from "@/components/list-filters";
 import { RefreshControl } from "@/components/refresh-control";
 import { StatusBadge } from "@/components/status-badge";
 import { api, unwrap } from "@/lib/api/client";
@@ -45,9 +45,6 @@ type Filter = components["schemas"]["TransactionFilter"];
 type Operator = components["schemas"]["MobileOperator"];
 
 const FILTERS = ["q", "status", "operator", "day"] as const;
-
-const selectClasses =
-  "text-admin-body text-ink border-line bg-surface-1 min-h-10 rounded-[10px] border px-3";
 
 export function TransactionsScreen() {
   const { page, filters, update } = useListParams(FILTERS);
@@ -241,7 +238,7 @@ export function TransactionsScreen() {
             id={dayId}
             value={day}
             onChange={(event) => update({ day: event.target.value })}
-            className={selectClasses}
+            className={filterFieldClasses}
           >
             <option value="">Tous les jours</option>
             {days.map((option) => (
@@ -259,7 +256,7 @@ export function TransactionsScreen() {
             id={operatorId}
             value={operator}
             onChange={(event) => update({ operator: event.target.value })}
-            className={selectClasses}
+            className={filterFieldClasses}
           >
             {OPERATOR_FILTERS.map((option) => (
               <option key={option.value} value={option.value}>

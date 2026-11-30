@@ -283,6 +283,11 @@ describe("paramètres et rôles (A11)", () => {
       name: /Marquer une transaction comme réussie/,
     });
     expect(within(never).getAllByText("Jamais")).toHaveLength(3);
+    // La matrice défile sur un petit écran : sa zone est atteignable au clavier (revue A10.1).
+    expect(screen.getByRole("region", { name: "Ce que chaque rôle peut faire" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
     expect(screen.getByText(/Votre rôle : Support/)).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });

@@ -18,6 +18,10 @@ export function PermissionsTab() {
   return (
     <section
       aria-labelledby="permissions-titre"
+      // Zone qui défile sur un petit écran : atteignable au clavier (WCAG 2.1.1, règle axe
+      // « scrollable-region-focusable », revue A10.1).
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- voir ci-dessus
+      tabIndex={0}
       className="bg-surface-1 border-line overflow-x-auto rounded-md border"
     >
       <div className="px-[18px] pt-4 pb-2">

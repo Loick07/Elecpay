@@ -3,7 +3,24 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 30/11/2026 : A9 terminée, en attente du « Continue »
+## État au 30/11/2026 : A10 en cours, en attente de Loick (NVDA, accord backend)
+
+- **A10 en cours** (branche `a10`, tout dans `main`, CI `Admin` verte) :
+  - A10.1 ✅ (`7db7bde`) : revue de chaque écran des 3 rôles à 1440 et 390 px (`e2e/10-revue`,
+    `e2e/12-revue-super-admin`, outils `e2e/support/review.ts`), états, lien d'évitement, poids des
+    pages ; corrigés : focus du champ de recherche et des filtres (dates : `focus-within`), zones qui
+    défilent atteignables au clavier, e-mail long dans Mon compte, réponse du rafraîchissement lue ;
+    guide `docs/NVDA.md` ;
+  - A10.2 (revue de sécurité) : rien à corriger dans le back-office ; **trouvé dans le backend : injection
+    de formules dans les exports CSV** (nom d'un client commençant par « = », recopié tel quel) ;
+    correction proposée à Loick, **attente de son accord** (arrêt avant `backend/`) ;
+  - A10.3 ✅ (`0a103aa`) : `tool/e2e.ps1 -Navigateur firefox` (31 réussis, 1 sauté) ; `docs/UTILISATION.md`.
+  - 32 parcours (Edge et CI), 15 connexions ; 519 tests.
+- Reste : essai NVDA par Loick (`docs/NVDA.md`), correction CSV si accord, rapport `rapports/A10.md`
+  (captures `rapports/captures/A10-*.png` déjà copiées, non commitées), tableaux de bord.
+
+## État précédent : A9 terminée
+
 
 - **A9 ✅** (rapport `rapports/A9.md`) : sessions réutilisées dans les parcours (A9.0 : 15 tentatives de
   connexion par passage au lieu de 18), tableau de bord devenu l'accueil (indicateurs, graphiques avec
@@ -45,10 +62,10 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A9.md`).
-2. Puis **A10** (Finitions : états, accessibilité, NVDA avec Loick (DA10.1), sécurité, parcours complet
-   par rôle, Firefox, guide) sur la branche `a10`. Nouveau parcours : reprendre une session
-   (`test.use({ session })`), 0 connexion. Tout changement de `backend/` : arrêt avant.
+1. **Attendre Loick** : résultats de l'essai NVDA (`docs/NVDA.md`) et accord (ou non) pour corriger
+   l'injection de formules dans les CSV du backend (`app/modules/admin/users.py`, `bills.py`).
+2. Corriger ce que NVDA révèle (un test par correction), puis le CSV si accord (tests backend + Ruff).
+3. Rapport `rapports/A10.md`, tableaux de bord, arrêt et attente du « Continue » avant A11.
 
 ## Choix faits en route
 
@@ -284,3 +301,16 @@ Depuis `frontend/admin` :
   `aria-label` sur un `role="img"` et tableau dépliable ; marges latérales pour la première étiquette.
 - Fiche utilisateur et détail de transaction : le titre de la page est le nom ou la référence, pas
   « Utilisateur » / « Transaction ».
+
+## A10 : choix et leçons (30/11/2026)
+
+- `networkidle` ne convient pas aux écrans de l'équipe : Next précharge les liens (`?_rsc=`) ; attendre
+  les requêtes vers l'API (`trackApi` / `apiSettled` dans `e2e/support/review.ts`).
+- Enregistrer une session seulement une fois les requêtes vers l'API terminées (`storeSession`) ; ne
+  jamais lire l'API pendant que la page renouvelle la session (relire la page la coupe → session perdue).
+- Le super admin réinitialise la double authentification de l'admin (11-mot-de-passe) : tout parcours
+  admin passe AVANT ce fichier.
+- Champ de date : au clavier, le focus est dans ses segments ; le champ n'a ni `:focus` ni
+  `:focus-visible` → contour par `focus-within` (`filterFieldClasses`).
+- Sous Firefox (Playwright), axe fait planter la page : non lancé (vérifié dans Edge et la CI).
+- Dossier de trace dézippé : dans le scratchpad, jamais dans `build/` (tsc le lit).

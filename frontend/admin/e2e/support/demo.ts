@@ -48,11 +48,18 @@ export async function freshCode(account: DemoAccount): Promise<string> {
 
 /**
  * Budget de tentatives de connexion d'un passage : l'API en accepte 20 par IP et par quart d'heure
- * (`LOGIN_ATTEMPTS_PER_IP`, mot de passe ET code comptent chacun). Le passage en fait environ 16 ;
- * au-delà de 18, on s'arrête avec un message clair plutôt qu'un « Trop de tentatives » mystérieux.
+ * (`LOGIN_ATTEMPTS_PER_IP`, mot de passe ET code comptent chacun). Depuis le 30/11/2026, les sessions
+ * sont reprises entre les parcours (`sessions.ts`) : le passage en fait 15, toutes dans des parcours
+ * qui testent la connexion elle-même (un nouveau parcours fonctionnel n'en coûte aucune). Au-delà de
+ * 18, on s'arrête avec un message clair plutôt qu'un « Trop de tentatives » mystérieux.
  */
 const LOGIN_ATTEMPTS_BUDGET = 18;
 let loginAttempts = 0;
+
+/** Tentatives de connexion faites depuis le début du passage (affichées à la fin). */
+export function loginAttemptsUsed(): number {
+  return loginAttempts;
+}
 
 export function countLoginAttempt(): void {
   loginAttempts += 1;

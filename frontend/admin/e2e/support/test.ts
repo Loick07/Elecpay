@@ -2,14 +2,23 @@
 // - aucune violation de la CSP (le serveur de production l'applique, nonce compris) ;
 // - aucune erreur JavaScript (`pageerror`).
 // Et `expectAccessible(page)` : axe (WCAG 2.1 A et AA), aucune violation acceptée.
+// Option `session` (`test.use({ session: "admin" })`) : le test reprend la session enregistrée de ce
+// rôle (`support/sessions.ts`) au lieu de se connecter, puis la réenregistre à la fin.
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 
-type Guards = { pageGuards: void };
+import { type SessionRole, sessionFile } from "./sessions";
 
-export const test = base.extend<Guards>({
+type Guards = { pageGuards: void };
+type Options = { session: SessionRole | null };
+
+export const test = base.extend<Guards & Options>({
+  session: [null, { option: true }],
+  storageState: async ({ session, storageState }, provide) => {
+    await provide(session ? sessionFile(session) : storageState);
+  },
   pageGuards: [
-    async ({ context }, use) => {
+    async ({ context, session }, use) => {
       const problems: string[] = [];
       await context.addInitScript(() => {
         document.addEventListener("securitypolicyviolation", (event) => {
@@ -21,6 +30,8 @@ export const test = base.extend<Guards>({
       context.on("page", (page) => watch(page, problems));
       for (const page of context.pages()) watch(page, problems);
       await use();
+      // Jetons tournés pendant le test : le parcours suivant part de la session la plus récente.
+      if (session) await context.storageState({ path: sessionFile(session) });
       expect(problems, "violations de la CSP ou erreurs JavaScript").toEqual([]);
     },
     { auto: true },

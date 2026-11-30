@@ -6,10 +6,12 @@
 // Rien n'avance tout seul : seule la relance de l'équipe (ou le suivi de l'application) interroge
 // l'opérateur. Sur la base elecpay_admin_e2e seulement (garde-fou de playwright.config.ts).
 import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, type APIRequestContext } from "@playwright/test";
 
 import { CLIENT_PHONE, countLoginAttempt, DEMO_PASSWORD } from "./demo";
+import { sessionFile } from "./sessions";
 
 /** Délai du prestataire simulé avant sa réponse finale (`RESULT_DELAY`), plus une marge. */
 export const OPERATOR_RESULT_DELAY_MS = 12_000;
@@ -36,6 +38,21 @@ export class DemoClient {
 
   constructor(private readonly request: APIRequestContext) {}
 
+  /**
+   * Le client déjà connecté dans un parcours précédent : sa session (jeton de rafraîchissement, qui
+   * tourne à chaque usage) est reprise au lieu d'une nouvelle connexion.
+   */
+  static restore(request: APIRequestContext): DemoClient {
+    const saved = JSON.parse(readFileSync(sessionFile("client"), "utf8")) as {
+      refresh: string;
+      billId: number;
+    };
+    const client = new DemoClient(request);
+    client.refresh = saved.refresh;
+    client.billId = saved.billId;
+    return client;
+  }
+
   /** Une connexion (budget des tentatives), puis la facture que ce client peut payer. */
   async signIn(): Promise<void> {
     countLoginAttempt();
@@ -53,6 +70,7 @@ export class DemoClient {
     ).items.find((bill) => bill.can_pay);
     if (!payable) throw new Error("Aucune facture à payer pour le client de démo.");
     this.billId = payable.id;
+    this.save();
   }
 
   /** Demande de débit (clé d'idempotence neuve), comme l'écran Paiement de l'application. */
@@ -98,6 +116,15 @@ export class DemoClient {
   private keep(tokens: { access_token: string; refresh_token: string }): void {
     this.access = tokens.access_token;
     this.refresh = tokens.refresh_token;
+    this.save();
+  }
+
+  private save(): void {
+    writeFileSync(
+      sessionFile("client"),
+      JSON.stringify({ refresh: this.refresh, billId: this.billId }),
+      "utf8",
+    );
   }
 
   private headers(): Record<string, string> {

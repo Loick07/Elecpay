@@ -44,7 +44,7 @@ import { cn } from "@/lib/utils";
 
 import { TeamPage } from "../shell/team-page";
 import { CollectionsChart } from "./collections-chart";
-import { changeText, dashboardKeys, pointsText, watchTarget } from "./dashboard-labels";
+import { changeText, dashboardKeys, pointsText, watchTarget, watchText } from "./dashboard-labels";
 
 type Stats = components["schemas"]["AdminStats"];
 type BillStatus = components["schemas"]["BillStatus"];
@@ -224,6 +224,7 @@ function Content({ stats }: { stats: Stats }) {
             <ul>
               {stats.watchlist.map((item, index) => {
                 const target = watchTarget(item);
+                const text = watchText(item);
                 const style = WATCH_ICONS[item.kind] ?? WATCH_ICONS.reading_anomalies!;
                 const Icon = style.icon;
                 return (
@@ -242,9 +243,9 @@ function Content({ stats }: { stats: Stats }) {
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-ink text-[14px] leading-5 font-medium">
-                          {item.title}
+                          {text.title}
                         </span>
-                        <span className="text-ink-muted text-xs leading-4">{item.detail}</span>
+                        <span className="text-ink-muted text-xs leading-4">{text.detail}</span>
                       </span>
                       <span className="text-volt-text flex shrink-0 items-center gap-1 text-[13px] leading-5 font-medium">
                         {target.action}

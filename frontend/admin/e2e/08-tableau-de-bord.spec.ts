@@ -42,7 +42,7 @@ async function expectWatchDestination(page: Page, href: string): Promise<string>
   // Points sans identifiant : la liste filtrée correspondante.
   const lists: [RegExp, string][] = [
     [/^\/transactions\?status=(en_attente|echouee)$/, "Transactions"],
-    [/^\/compteurs(\?today=anomaly)?$/, "Compteurs"],
+    [/^\/compteurs(\?today=missing)?$/, "Compteurs"],
     [/^\/utilisateurs$/, "Utilisateurs"],
   ];
   for (const [pattern, title] of lists) {

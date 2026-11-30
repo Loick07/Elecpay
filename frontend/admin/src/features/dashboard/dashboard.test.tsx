@@ -11,7 +11,13 @@ import { STATS } from "@/test/stats";
 
 import { SessionGate } from "../session/session-gate";
 import { AppShell } from "../shell/app-shell";
-import { changeText, collectionsSummary, pointsText, watchTarget } from "./dashboard-labels";
+import {
+  changeText,
+  collectionsSummary,
+  pointsText,
+  watchTarget,
+  watchText,
+} from "./dashboard-labels";
 import { DashboardScreen } from "./dashboard-screen";
 
 type Role = "support" | "admin" | "super_admin";
@@ -71,6 +77,38 @@ describe("libellés", () => {
     );
   });
 
+  it("relevés : la période de 7 jours est dite ; sans anomalie, le point parle des relevés manquants", () => {
+    // Vu par Loick le 01/12/2026 : « 0 relevé anormal » à côté d'une pastille « 1 » dans le menu
+    // (anomalie de 11 jours : comptée sur 30 jours par le menu, pas sur 7 par le tableau de bord).
+    expect(
+      watchText({
+        kind: "reading_anomalies",
+        title: "0 relevé anormal",
+        detail: "2 relevés manquants",
+      }),
+    ).toEqual({
+      title: "2 relevés manquants aujourd’hui",
+      detail: "Aucun relevé anormal ces 7 derniers jours",
+    });
+    expect(
+      watchText({
+        kind: "reading_anomalies",
+        title: "1 relevé anormal",
+        detail: "Index en baisse sur le compteur 0219-7741",
+      }),
+    ).toEqual({
+      title: "1 relevé anormal ces 7 derniers jours",
+      detail: "Index en baisse sur le compteur 0219-7741",
+    });
+    // Sans compteur (seulement des relevés manquants) : la liste des compteurs sans relevé.
+    expect(
+      watchTarget({ kind: "reading_anomalies", entity_type: null, entity_id: null }).href,
+    ).toBe("/compteurs?today=missing");
+    // Les autres points gardent le texte de l'API.
+    const overdue = STATS.watchlist.find((item) => item.kind === "long_overdue")!;
+    expect(watchText(overdue)).toEqual({ title: overdue.title, detail: overdue.detail });
+  });
+
   it("variations et résumé du graphique", () => {
     expect(plain(changeText(8.04))).toBe("+8 %");
     expect(plain(changeText(-3.4))).toBe(`${String.fromCharCode(0x2212)}3 %`);
@@ -124,10 +162,9 @@ describe("tableau de bord (A1)", () => {
     expect(
       within(watch).getByRole("link", { name: /Paiement en attente depuis 14 min/ }),
     ).toHaveAttribute("href", "/transactions/4815");
-    expect(within(watch).getByRole("link", { name: /3 relevés anormaux/ })).toHaveAttribute(
-      "href",
-      "/compteurs?compteur=7",
-    );
+    expect(
+      within(watch).getByRole("link", { name: /3 relevés anormaux ces 7 derniers jours/ }),
+    ).toHaveAttribute("href", "/compteurs?compteur=7");
     expect(within(watch).getAllByRole("link")).toHaveLength(6);
 
     const activity = screen.getByRole("region", { name: "Activité récente de l’équipe" });

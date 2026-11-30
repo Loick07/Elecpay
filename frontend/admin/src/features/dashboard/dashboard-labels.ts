@@ -33,8 +33,9 @@ export function watchTarget(item: Pick<WatchItem, "kind" | "entity_type" | "enti
         action: "Voir le client",
       };
     case "reading_anomalies":
+      // Sans compteur : aucun relevé anormal sur 7 jours, seulement des relevés manquants.
       return {
-        href: id ? `/compteurs?compteur=${id}` : "/compteurs?today=anomaly",
+        href: id ? `/compteurs?compteur=${id}` : "/compteurs?today=missing",
         action: "Examiner",
       };
     case "long_overdue":
@@ -46,6 +47,28 @@ export function watchTarget(item: Pick<WatchItem, "kind" | "entity_type" | "enti
     default:
       return { href: "/journal", action: "Voir" };
   }
+}
+
+/**
+ * Texte d'un point « À surveiller ». Pour les relevés, la période est dite : le tableau de bord ne
+ * signale que les anomalies des 7 derniers jours, alors que la pastille du menu et l'écran
+ * Compteurs comptent celles à traiter sur 30 jours (vu par Loick le 01/12/2026 : « 0 relevé
+ * anormal » à côté d'une pastille « 1 »). Sans anomalie sur 7 jours, le point ne parle que des
+ * relevés manquants du jour (titre de l'API : « 0 relevé anormal », détail : « 2 relevés manquants »).
+ */
+export function watchText(item: Pick<WatchItem, "kind" | "title" | "detail">): {
+  title: string;
+  detail: string;
+} {
+  if (item.kind !== "reading_anomalies") return { title: item.title, detail: item.detail };
+  const count = Number(/^(\d+) relevés? anorma/.exec(item.title)?.[1] ?? Number.NaN);
+  if (count === 0) {
+    return {
+      title: `${item.detail} aujourd’hui`,
+      detail: "Aucun relevé anormal ces 7 derniers jours",
+    };
+  }
+  return { title: `${item.title} ces 7 derniers jours`, detail: item.detail };
 }
 
 /** Variation en pourcentage : « +8 % », « −3 % » (signe moins typographique). */

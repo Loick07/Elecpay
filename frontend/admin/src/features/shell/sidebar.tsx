@@ -59,7 +59,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 const BADGE_TEXT: Record<Badge, (count: number) => string> = {
-  anomalies: (count) => `${count} ${count > 1 ? "anomalies" : "anomalie"} à traiter`,
+  // Même période que l'indicateur de l'écran Compteurs (30 jours) ; le tableau de bord, lui, ne
+  // signale que les 7 derniers jours : la période est dite pour que les deux chiffres se lisent.
+  anomalies: (count) =>
+    `${count} ${count > 1 ? "anomalies" : "anomalie"} à traiter (30 derniers jours)`,
   pending: (count) => `${count} ${count > 1 ? "transactions" : "transaction"} en attente`,
 };
 
@@ -177,6 +180,7 @@ export function Sidebar() {
                   <>
                     <span
                       aria-hidden="true"
+                      title={BADGE_TEXT[item.badge](count)}
                       className="bg-warning-soft text-warning grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] leading-[14px] font-semibold"
                     >
                       {count}

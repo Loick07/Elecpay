@@ -124,7 +124,9 @@ describe("cadre", () => {
     });
     expect(transactions).toHaveAttribute("aria-current", "page");
     expect(
-      await screen.findByRole("link", { name: "Compteurs, 3 anomalies à traiter" }),
+      await screen.findByRole("link", {
+        name: "Compteurs, 3 anomalies à traiter (30 derniers jours)",
+      }),
     ).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Tableau de bord" })).not.toHaveAttribute(
       "aria-current",

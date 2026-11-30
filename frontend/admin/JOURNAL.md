@@ -3,7 +3,7 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 30/11/2026 : A10 en cours, en attente de Loick (NVDA, accord backend)
+## État au 30/11/2026 : A10 en cours, en attente de l'essai NVDA de Loick
 
 - **A10 en cours** (branche `a10`, tout dans `main`, CI `Admin` verte) :
   - A10.1 ✅ (`7db7bde`) : revue de chaque écran des 3 rôles à 1440 et 390 px (`e2e/10-revue`,
@@ -13,10 +13,11 @@ Mis à jour et commité avec chaque sauvegarde.
     guide `docs/NVDA.md` ;
   - A10.2 (revue de sécurité) : rien à corriger dans le back-office ; **trouvé dans le backend : injection
     de formules dans les exports CSV** (nom d'un client commençant par « = », recopié tel quel) ;
-    correction proposée à Loick, **attente de son accord** (arrêt avant `backend/`) ;
+    **corrigé avec l'accord de Loick** (`054e0ca`, branche `csv-formules`, PR n° 1 : CI verte puis
+    `main`) : `backend/app/core/csv_export.py`, contre-essai, 2052 tests du backend ;
   - A10.3 ✅ (`0a103aa`) : `tool/e2e.ps1 -Navigateur firefox` (31 réussis, 1 sauté) ; `docs/UTILISATION.md`.
   - 32 parcours (Edge et CI), 15 connexions ; 519 tests.
-- Reste : essai NVDA par Loick (`docs/NVDA.md`), correction CSV si accord, rapport `rapports/A10.md`
+- Reste : essai NVDA par Loick (prévu le 01/12/2026, retours point par point), rapport `rapports/A10.md`
   (captures `rapports/captures/A10-*.png` déjà copiées, non commitées), tableaux de bord.
 
 ## État précédent : A9 terminée
@@ -62,9 +63,8 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre Loick** : résultats de l'essai NVDA (`docs/NVDA.md`) et accord (ou non) pour corriger
-   l'injection de formules dans les CSV du backend (`app/modules/admin/users.py`, `bills.py`).
-2. Corriger ce que NVDA révèle (un test par correction), puis le CSV si accord (tests backend + Ruff).
+1. **Attendre les retours NVDA de Loick** (`docs/NVDA.md`, point par point). **Ne pas commencer A11.**
+2. Corriger ce que NVDA révèle (un test par correction).
 3. Rapport `rapports/A10.md`, tableaux de bord, arrêt et attente du « Continue » avant A11.
 
 ## Choix faits en route

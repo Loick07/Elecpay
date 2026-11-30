@@ -14,7 +14,6 @@ Lecture (support, admin, super admin) : liste filtrée avec les totaux du mois, 
 Export CSV (admin) : 10 000 lignes au plus, inscrit au journal.
 """
 
-import csv
 import io
 from collections import Counter
 from collections.abc import Callable
@@ -26,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.calendar import add_months
 from app.core.config import Settings
+from app.core.csv_export import csv_writer
 from app.core.errors import AppError
 from app.core.pagination import PageParams
 from app.core.request_context import RequestContext
@@ -146,7 +146,7 @@ class AdminBills:
         if total > EXPORT_LIMIT:
             raise BillExportTooLargeError(details={"rows": total, "limit": EXPORT_LIMIT})
         out = io.StringIO()
-        writer = csv.writer(out, delimiter=";", lineterminator="\n")
+        writer = csv_writer(out)
         writer.writerow(
             [
                 "référence",

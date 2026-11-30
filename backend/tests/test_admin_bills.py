@@ -384,6 +384,20 @@ def test_export_csv(client, auth_headers, world, db_session):
     assert support.status_code == 403
 
 
+def test_export_csv_neutralizes_household_and_owner_names(client, auth_headers, world, db_session):
+    # Injection de formules (revue A10.2) : nom de foyer et nom du titulaire choisis par le client.
+    world["home"].name = "@SUM(1+1) Maison"
+    world["arnaud"].full_name = "-2+3 Mavoungou"
+    db_session.flush()
+    response = client.get(
+        f"{URL}/export.csv", params={"month": "2026-11"}, headers=auth_headers(world["admin"])
+    )
+    assert response.status_code == 200, response.text
+    rows = list(csv.reader(io.StringIO(response.text.lstrip("﻿")), delimiter=";"))
+    assert {(row[2], row[3]) for row in rows[1:]} == {("'@SUM(1+1) Maison", "'-2+3 Mavoungou")}
+    assert all(row[6].isdigit() for row in rows[1:])  # montants en FCFA : des nombres entiers
+
+
 # --- PDF pour l'équipe (A6, DA4.1) ------------------------------------------------------------
 
 GENERATED = datetime(2026, 11, 12, 13, 50, tzinfo=UTC)

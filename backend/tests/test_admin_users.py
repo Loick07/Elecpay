@@ -213,6 +213,26 @@ def test_export_csv_is_written_to_the_journal(client, auth_headers, db_session, 
     assert log.after_json["kind"] == "client"
 
 
+def test_export_csv_neutralizes_a_name_that_starts_a_formula(
+    client, auth_headers, db_session, world
+):
+    # Injection de formules (revue A10.2) : un nom choisi par le client, commençant par « = ».
+    trap = '=HYPERLINK("http://pirate.example";"Cliquez") Mavoungou'
+    world["arnaud"].full_name = trap
+    db_session.flush()
+    response = client.get(
+        f"{URL}/export.csv", params={"kind": "client"}, headers=auth_headers(world["admin"])
+    )
+    assert response.status_code == 200
+    rows = list(csv.reader(io.StringIO(response.text.lstrip("﻿")), delimiter=";"))
+    names = [row[1] for row in rows[1:]]
+    assert "'" + trap in names  # affiché comme du texte par le tableur
+    assert not any(name.startswith("=") for name in names)
+    # Les téléphones commencent par « + » : eux aussi en texte (Excel en ferait une formule).
+    assert all(row[2].startswith("'+242") for row in rows[1:] if row[2])
+    assert all(row[0].isdigit() for row in rows[1:])  # identifiants : des nombres
+
+
 def test_export_refuses_too_many_rows(client, auth_headers, world, monkeypatch):
     monkeypatch.setattr(users_module, "EXPORT_LIMIT", 1)
     response = client.get(f"{URL}/export.csv", headers=auth_headers(world["admin"]))

@@ -12,7 +12,6 @@ Garde-fous : personne ne se désactive soi-même ; seul un super admin agit sur 
 l'équipe.
 """
 
-import csv
 import io
 from collections import Counter, defaultdict
 from collections.abc import Callable
@@ -23,6 +22,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.csv_export import csv_writer
 from app.core.errors import AppError
 from app.core.pagination import PageParams
 from app.core.request_context import RequestContext
@@ -159,7 +159,7 @@ class AdminUsers:
             raise ExportTooLargeError(details={"rows": total, "limit": EXPORT_LIMIT})
         today = local_date(self.now())
         out = io.StringIO()
-        writer = csv.writer(out, delimiter=";", lineterminator="\n")
+        writer = csv_writer(out)
         writer.writerow(
             [
                 "id",

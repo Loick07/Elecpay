@@ -41,6 +41,12 @@ Complète le contrat OpenAPI (`/docs`). Écrans concernés : maquettes admin A1 
 Listes : pagination `page` / `size`, réponse `{items, total, page, size, …}`. Dates en UTC (ISO 8601) ;
 journées et mois en **heure de Brazzaville**. Montants en **FCFA entiers**, énergies en **Wh entiers**.
 
+Exports CSV (séparateur « ; », UTF-8 avec BOM) : **protégés contre l'injection de formules**
+(`app/core/csv_export.py`, revue de sécurité A10.2). Toute cellule de texte qui commence par `=`, `+`, `-`,
+`@`, une tabulation ou un retour chariot (un nom choisi par un client, un téléphone `+242…`) est précédée
+d'une apostrophe : Excel l'affiche comme du texte, sans l'apostrophe. Les nombres restent des nombres. Tout
+nouvel export passe par `csv_writer` (testé : aucun `csv.writer(` ailleurs dans `app/`).
+
 ## Règles à afficher clairement
 
 - **Numéros de téléphone** : masqués pour le support dans les écrans clients ; **toujours** masqués dans

@@ -1,5 +1,6 @@
 // Compteurs (A6), avec les sessions enregistrées par 01-connexion.
 import { capture } from "./support/capture";
+import { apiGet } from "./support/journal";
 import { expect, expectAccessible, test } from "./support/test";
 
 test.describe("support", () => {
@@ -73,7 +74,7 @@ test.describe("admin", () => {
     await expect(page.getByText("Anomalie classée sans suite.")).toBeVisible();
     // Au journal (l'écran du journal arrive en A8 : lu ici par l'API, avec la session de l'admin).
     for (const action of ["meter.anomaly_control", "meter.anomaly_dismiss"]) {
-      const journal = await page.request.get(`/api/v1/admin/audit-logs?action=${action}`);
+      const journal = await apiGet(page, `/api/v1/admin/audit-logs?action=${action}`);
       expect(journal.status(), action).toBe(200);
       const entries = (await journal.json()) as { total: number; items: { label: string }[] };
       expect(entries.total, action).toBe(1);

@@ -7,6 +7,7 @@
 // jour) ; une ligne ouvre le panneau de détail À CÔTÉ (traitement des anomalies : `MeterPanel`).
 // Détacher / rattacher un compteur : pas au MVP (DA6.1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { AdminKpi } from "@/components/admin-kpi";
@@ -40,7 +41,11 @@ export function MetersScreen() {
   const { page, filters, update } = useListParams(FILTERS);
   const today = (METER_FILTERS.find((option) => option.value === filters.today)?.value ?? "") as
     "" | TodayStatus;
-  const [selected, setSelected] = useState<number | null>(null);
+  // `?compteur=12` (lien « Examiner » du tableau de bord) : le panneau de ce compteur s'ouvre.
+  const opened = useSearchParams().get("compteur");
+  const [selected, setSelected] = useState<number | null>(() =>
+    opened && /^[1-9][0-9]{0,9}$/.test(opened) ? Number(opened) : null,
+  );
   const health = useHealth();
   const params = { page, q: filters.q, today };
 

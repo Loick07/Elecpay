@@ -1,6 +1,9 @@
 // Comptes de démo du seed (backend/docs/ADMIN.md, « Comptes de démo ») et codes de double
 // authentification calculés depuis le secret de démo PUBLIC : sur la base elecpay_admin_e2e
 // seulement (garde-fou de playwright.config.ts).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 import { expect, type Page } from "@playwright/test";
 import { TOTP } from "otpauth";
 
@@ -54,16 +57,24 @@ export async function freshCode(account: DemoAccount): Promise<string> {
  * 18, on s'arrête avec un message clair plutôt qu'un « Trop de tentatives » mystérieux.
  */
 const LOGIN_ATTEMPTS_BUDGET = 18;
-let loginAttempts = 0;
+
+/**
+ * Compté dans un fichier du passage (`build/e2e/`, vidé par `tool/e2e.ps1`) et non en mémoire :
+ * Playwright relance son processus après un parcours en échec, ce qui remettrait un compteur en
+ * mémoire à zéro (vu le 30/11/2026 : 9 affiché au lieu de 15).
+ */
+const ATTEMPTS_FILE = path.join(process.cwd(), "build", "e2e", "tentatives-de-connexion.txt");
 
 /** Tentatives de connexion faites depuis le début du passage (affichées à la fin). */
 export function loginAttemptsUsed(): number {
-  return loginAttempts;
+  return existsSync(ATTEMPTS_FILE) ? Number(readFileSync(ATTEMPTS_FILE, "utf8")) : 0;
 }
 
 export function countLoginAttempt(): void {
-  loginAttempts += 1;
-  if (loginAttempts > LOGIN_ATTEMPTS_BUDGET) {
+  const attempts = loginAttemptsUsed() + 1;
+  mkdirSync(path.dirname(ATTEMPTS_FILE), { recursive: true });
+  writeFileSync(ATTEMPTS_FILE, String(attempts));
+  if (attempts > LOGIN_ATTEMPTS_BUDGET) {
     throw new Error(
       `Plus de ${LOGIN_ATTEMPTS_BUDGET} tentatives de connexion dans ce passage : la limite de l'API ` +
         "(20 par IP et par quart d'heure) serait atteinte. Regrouper les parcours.",

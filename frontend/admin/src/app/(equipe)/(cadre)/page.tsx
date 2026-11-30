@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
-import { HomePlaceholder } from "@/features/home/home-placeholder";
+import { DashboardScreen } from "@/features/dashboard/dashboard-screen";
 
-// Accueil provisoire de l'équipe : remplacé par le tableau de bord en A9 (DECOUPAGES.md, DA2.4).
+// Écran A1 des maquettes : tableau de bord, page d'accueil de l'équipe après connexion (étape A9).
 export const metadata: Metadata = { title: "Tableau de bord" };
 
 export default function HomePage() {
-  return <HomePlaceholder />;
+  return <DashboardScreen />;
 }

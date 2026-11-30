@@ -123,5 +123,7 @@ test.describe("session reprise, puis terminée", () => {
 // Dernier parcours du passage : le budget de connexions réellement consommé, dans le journal du
 // passage (preuve demandée par Loick le 30/11/2026 ; la limite de l'API est de 20 par quart d'heure).
 test.afterAll(() => {
-  console.info(`Tentatives de connexion du passage : ${loginAttemptsUsed()} (limite de l'API : 20)`);
+  console.info(
+    `Tentatives de connexion du passage : ${loginAttemptsUsed()} (limite de l'API : 20)`,
+  );
 });

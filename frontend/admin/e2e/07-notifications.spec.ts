@@ -1,6 +1,7 @@
 // Notifications et annonces (A7), avec les sessions enregistrées par 01-connexion ; le client de
 // démo de 05-transactions vérifie qu'une annonce arrive dans l'application.
 import { capture } from "./support/capture";
+import { apiGet } from "./support/journal";
 import { DemoClient } from "./support/client-payments";
 import { expect, expectAccessible, test } from "./support/test";
 
@@ -98,7 +99,7 @@ test.describe("admin", () => {
       ["announcement.cancel", 1],
       ["alerts.settings", 2],
     ] as const) {
-      const journal = await page.request.get(`/api/v1/admin/audit-logs?action=${action}`);
+      const journal = await apiGet(page, `/api/v1/admin/audit-logs?action=${action}`);
       expect(journal.status(), action).toBe(200);
       expect(((await journal.json()) as { total: number }).total, action).toBe(count);
     }

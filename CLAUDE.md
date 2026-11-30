@@ -426,4 +426,19 @@ avec la session de la page. `src/features/dashboard/` (accueil `/`) : 4 indicate
 30 jours (Recharts 3.11.3) et factures par statut, chacun avec son **équivalent en texte** (résumé lu,
 tableau des 30 jours), « À surveiller » → écran concerné (`watchTarget` ; compteur ouvert par
 `/compteurs?compteur={id}`), activité de l'équipe ; mois en cours seulement (DA9.1) ; page provisoire
-supprimée. 26 parcours. **En attente du « Continue » de Loick avant A10.**
+supprimée. 26 parcours.
+**A10 (Finitions) ✅ terminé le 01/12/2026** — rapport `frontend/admin/rapports/A10.md`, CI `Admin` et `Backend`
+vertes. Revue de chaque écran des 3 rôles à 1440 et 390 px (`e2e/10-revue`, `e2e/12-revue-super-admin`,
+`e2e/support/review.ts` : axe, pas de défilement horizontal, focus visible au clavier ; états ; poids des
+pages 375–491 Ko) ; corrigés : focus de la recherche et des filtres (dates : `focus-within`,
+`filterFieldClasses`), zones qui défilent atteignables au clavier, e-mail long, réponse du rafraîchissement
+lue ; périodes dites (pastille du menu : 30 jours ; « À surveiller » : 7 jours). Parcours : attendre les
+requêtes vers l'API (jamais `networkidle`), sessions enregistrées une fois ces requêtes finies, revue de
+l'admin AVANT `11-mot-de-passe` (la 2FA de l'admin y est réinitialisée). Firefox : `tool/e2e.ps1
+-Navigateur firefox` (Firefox de Playwright dans `build/navigateurs` ; axe non lancé sous Firefox).
+**Backend (accord de Loick)** : exports CSV protégés contre l'injection de formules
+(`backend/app/core/csv_export.py`, tout export passe par `csv_writer`), 2052 tests du backend. Guides
+`frontend/admin/docs/UTILISATION.md` et `NVDA.md` (essai NVDA : connexion OK, points 2 à 7 à faire plus
+tard). « Issues » de Next en développement : extension du navigateur de Loick, pas ElecPay (lisible par
+`/_next/mcp`, outil `get_errors`). 520 tests + 32 parcours (15 connexions). **Relancer la démo publique
+après le `git pull`.** **En attente du « Continue » de Loick avant A11.**

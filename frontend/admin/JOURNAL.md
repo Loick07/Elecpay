@@ -3,22 +3,15 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 30/11/2026 : A10 en cours, en attente de l'essai NVDA de Loick
+## État au 01/12/2026 : A10 terminée, en attente du « Continue »
 
-- **A10 en cours** (branche `a10`, tout dans `main`, CI `Admin` verte) :
-  - A10.1 ✅ (`7db7bde`) : revue de chaque écran des 3 rôles à 1440 et 390 px (`e2e/10-revue`,
-    `e2e/12-revue-super-admin`, outils `e2e/support/review.ts`), états, lien d'évitement, poids des
-    pages ; corrigés : focus du champ de recherche et des filtres (dates : `focus-within`), zones qui
-    défilent atteignables au clavier, e-mail long dans Mon compte, réponse du rafraîchissement lue ;
-    guide `docs/NVDA.md` ;
-  - A10.2 (revue de sécurité) : rien à corriger dans le back-office ; **trouvé dans le backend : injection
-    de formules dans les exports CSV** (nom d'un client commençant par « = », recopié tel quel) ;
-    **corrigé avec l'accord de Loick** (`054e0ca`, branche `csv-formules`, PR n° 1 : CI verte puis
-    `main`) : `backend/app/core/csv_export.py`, contre-essai, 2052 tests du backend ;
-  - A10.3 ✅ (`0a103aa`) : `tool/e2e.ps1 -Navigateur firefox` (31 réussis, 1 sauté) ; `docs/UTILISATION.md`.
-  - 32 parcours (Edge et CI), 15 connexions ; 519 tests.
-- Reste : essai NVDA par Loick (prévu le 01/12/2026, retours point par point), rapport `rapports/A10.md`
-  (captures `rapports/captures/A10-*.png` déjà copiées, non commitées), tableaux de bord.
+- **A10 ✅** (rapport `rapports/A10.md`) : revue de chaque écran des 3 rôles (axe 1440 et 390 px,
+  clavier, états, poids), corrections d'accessibilité, Firefox (`-Navigateur firefox`), guides
+  `docs/UTILISATION.md` et `docs/NVDA.md` ; backend : exports CSV protégés (accord de Loick, PR n° 1).
+  Essai NVDA : connexion OK, points 2 à 7 à faire plus tard. Périodes dites (menu 30 jours,
+  « À surveiller » 7 jours). Tout dans `main`, CI `Admin` et `Backend` vertes. Branche `a10`
+  (A11 commencera sur `a11` créée depuis `main`).
+- **Ne pas commencer A11 sans le « Continue » de Loick.**
 
 ## État précédent : A9 terminée
 
@@ -63,9 +56,9 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre les retours NVDA de Loick** (`docs/NVDA.md`, point par point). **Ne pas commencer A11.**
-2. Corriger ce que NVDA révèle (un test par correction).
-3. Rapport `rapports/A10.md`, tableaux de bord, arrêt et attente du « Continue » avant A11.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A10.md`).
+2. Puis **A11** (Vercel, guide `docs/VERCEL.md` ; compte, projet et variables secrètes saisis par Loick ;
+   ⚠️ arrêt avant de toucher `backend/` pour l'IP réelle, DA11.1) sur la branche `a11`.
 
 ## Choix faits en route
 
@@ -314,3 +307,6 @@ Depuis `frontend/admin` :
   `:focus-visible` → contour par `focus-within` (`filterFieldClasses`).
 - Sous Firefox (Playwright), axe fait planter la page : non lancé (vérifié dans Edge et la CI).
 - Dossier de trace dézippé : dans le scratchpad, jamais dans `build/` (tsc le lit).
+- « Issues » de Next en développement : lire `get_errors` (POST `/_next/mcp`, `tools/call`) avant de
+  chercher dans le code ; celles de Loick venaient d'une extension de son navigateur.
+- Workflow `Backend` : ne tourne sur une branche qu'avec une pull request (sinon seulement sur `main`).

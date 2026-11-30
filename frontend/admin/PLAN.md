@@ -23,7 +23,7 @@ DA11.1, avec arrêt avant de toucher `backend/`) et `AUTONOMIE.md` (la méthode 
 | A7 | Notifications et annonces | A9 | ✅ terminé le 29/11/2026 (`rapports/A7.md`) |
 | A8 | Journal d'activité, paramètres et rôles | A10, A11 | ✅ terminé le 29/11/2026 (`rapports/A8.md`) |
 | A9 | Tableau de bord | A1 | ✅ terminé le 30/11/2026 (`rapports/A9.md`) |
-| A10 | Finitions : accessibilité, sécurité, parcours complet | les 11 | à faire |
+| A10 | Finitions : accessibilité, sécurité, parcours complet | les 11 | ✅ terminé le 01/12/2026 (`rapports/A10.md`) |
 | A11 | Mise en ligne sur Vercel (guide pas à pas) | — | à faire |
 
 Ordre des écrans (décision DA2.4 de `DECOUPAGES.md`) : le tableau de bord vient **en dernier**, parce qu'il

@@ -48,8 +48,22 @@ function watch(page: Page, problems: string[]): void {
   page.on("pageerror", (error) => problems.push(`pageerror : ${error.message}`));
 }
 
-/** Accessibilité de la page affichée (axe, WCAG 2.1 A et AA). */
+let axeSkipNoticed = false;
+
+/**
+ * Accessibilité de la page affichée (axe, WCAG 2.1 A et AA). Sous Firefox (passage local,
+ * DA10.2), axe fait planter la page de Playwright (« Page crashed », vu le 30/11/2026) : il n'y
+ * est pas lancé. Ses règles portent sur le code de la page, le même partout ; elles sont vérifiées
+ * dans Edge en local et dans Chromium dans la CI. Firefox vérifie que tout FONCTIONNE.
+ */
 export async function expectAccessible(page: Page): Promise<void> {
+  if (page.context().browser()?.browserType().name() === "firefox") {
+    if (!axeSkipNoticed) {
+      console.info("Firefox : axe non lancé (vérifié dans Edge et dans la CI).");
+      axeSkipNoticed = true;
+    }
+    return;
+  }
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

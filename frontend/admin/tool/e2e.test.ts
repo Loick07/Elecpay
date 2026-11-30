@@ -11,9 +11,12 @@ it("base elecpay_admin_e2e, API sur 8010 et back-office sur 3010 écrits en dur"
   expect(script).toContain("$database = 'elecpay_admin_e2e'");
   expect(script).toContain("$apiPort = 8010");
   expect(script).toContain("$sitePort = 3010");
-  // Seuls paramètres : ne pas reconstruire, filtrer les parcours (jamais une base ni un port).
+  // Seuls paramètres : ne pas reconstruire, filtrer les parcours, choisir le navigateur (Edge ou
+  // Firefox, DA10.2) ; jamais une base ni un port.
   // Les .ps1 sont en CRLF dans le dépôt : en mode multiligne, `$` s'arrête aussi avant « \r ».
-  expect(script).toMatch(/^param\(\[switch\]\$SkipBuild, \[string\]\$Grep\)\r?$/m);
+  expect(script).toMatch(
+    /^param\(\[switch\]\$SkipBuild, \[string\]\$Grep, \[ValidateSet\('edge', 'firefox'\)\]\[string\]\$Navigateur = 'edge'\)\r?$/m,
+  );
   expect(script.match(/^param\(/gm)).toHaveLength(1);
 });
 

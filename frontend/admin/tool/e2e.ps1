@@ -4,6 +4,8 @@
 #   .\tool\e2e.ps1                 tous les parcours (le back-office est reconstruit)
 #   .\tool\e2e.ps1 -SkipBuild      sans reconstruire (.next déjà à jour avec le code)
 #   .\tool\e2e.ps1 -Grep session   seulement les parcours dont le nom contient « session »
+#   .\tool\e2e.ps1 -Navigateur firefox   les mêmes parcours sous Firefox (DA10.2) ; par défaut :
+#                                        Edge du PC (Firefox : voir « Firefox » plus bas)
 #
 # 1. refuse si quelque chose écoute déjà sur le port 8010 (API de test) ou 3010 (back-office) :
 #    le script lance SES deux serveurs et les arrête à la fin ;
@@ -15,7 +17,7 @@
 # 5. Playwright (Edge du PC) ; captures, traces, rapport et journaux : build/e2e/ (ignoré par git) ;
 # 6. arrête toujours les deux serveurs. NE JAMAIS interrompre un passage pendant la préparation
 #    de la base.
-param([switch]$SkipBuild, [string]$Grep)
+param([switch]$SkipBuild, [string]$Grep, [ValidateSet('edge', 'firefox')][string]$Navigateur = 'edge')
 $ErrorActionPreference = 'Stop'
 
 $database = 'elecpay_admin_e2e'
@@ -28,6 +30,19 @@ $backend = Join-Path $repo 'backend'
 $python = Join-Path $backend '.venv\Scripts\python.exe'
 $uvicorn = Join-Path $backend '.venv\Scripts\uvicorn.exe'
 $out = Join-Path $admin 'build\e2e'
+
+# Firefox (DA10.2) : celui de Playwright, rangé DANS le dépôt (build\navigateurs, ignoré par git),
+# jamais dans le profil Windows. Installation, une fois (depuis frontend/admin) :
+#   $env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\build\navigateurs"; npx playwright install firefox
+if ($Navigateur -eq 'firefox') {
+    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $admin 'build\navigateurs'
+    if (-not (Get-ChildItem $env:PLAYWRIGHT_BROWSERS_PATH -Filter 'firefox-*' -ErrorAction SilentlyContinue)) {
+        Write-Host 'Refusé : Firefox de Playwright absent de build\navigateurs. L''installer une fois :'
+        Write-Host '  $env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\build\navigateurs"; npx playwright install firefox'
+        exit 1
+    }
+}
+$env:E2E_NAVIGATEUR = $Navigateur
 
 function Test-Listening([int]$port) {
     $client = [System.Net.Sockets.TcpClient]::new()
@@ -143,7 +158,8 @@ FLUSH PRIVILEGES;
     }
     if ($api -or $site) { Write-Host '== Serveurs de test arrêtés' }
     Remove-Item Env:DATABASE_URL, Env:ACCESS_TOKEN_MINUTES, Env:ELECPAY_API_URL, `
-        Env:ELECPAY_E2E_DATABASE, Env:ELECPAY_ESSAI, Env:NEXT_TELEMETRY_DISABLED `
+        Env:ELECPAY_E2E_DATABASE, Env:ELECPAY_ESSAI, Env:NEXT_TELEMETRY_DISABLED, `
+        Env:E2E_NAVIGATEUR, Env:PLAYWRIGHT_BROWSERS_PATH `
         -ErrorAction SilentlyContinue
 }
 

@@ -36,16 +36,26 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1440, height: 900 },
-        // En local : Edge (Chromium) déjà installé sur le PC, aucun navigateur téléchargé hors du
-        // dépôt. Dans la CI : le Chromium de Playwright.
-        channel: process.env.CI ? undefined : "msedge",
-      },
-    },
-  ],
+  // Edge du PC par défaut (Chromium du dépôt dans la CI) ; Firefox à la demande, en local
+  // (`.\tool\e2e.ps1 -Navigateur firefox`, DA10.2).
+  projects:
+    process.env.E2E_NAVIGATEUR === "firefox"
+      ? [
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } },
+          },
+        ]
+      : [
+          {
+            name: "chromium",
+            use: {
+              ...devices["Desktop Chrome"],
+              viewport: { width: 1440, height: 900 },
+              // En local : Edge (Chromium) déjà installé sur le PC, aucun navigateur téléchargé hors
+              // du dépôt. Dans la CI : le Chromium de Playwright.
+              channel: process.env.CI ? undefined : "msedge",
+            },
+          },
+        ],
 });

@@ -3,7 +3,12 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
-## État au 29/11/2026 : A8 terminée, en attente du « Continue »
+## État au 30/11/2026 : A9 terminée, en attente du « Continue »
+
+- **A9 ✅** (rapport `rapports/A9.md`) : sessions réutilisées dans les parcours (A9.0 : 15 tentatives de
+  connexion par passage au lieu de 18), tableau de bord devenu l'accueil (indicateurs, graphiques avec
+  équivalent en texte, « À surveiller » vers l'écran concerné, activité de l'équipe). Rien dans `backend/`.
+  Tout dans `main`, CI `Admin` verte. Branche de travail `a9` (A10 commencera sur `a10` créée depuis `main`).
 
 - **A8 ✅** (rapport `rapports/A8.md`) : journal d'activité (lecture seule), paramètres et rôles (équipe,
   permissions, tarifs datés, intégrations), test transversal du journal. Rien dans `backend/`. Tout dans
@@ -40,10 +45,10 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A8.md`).
-2. Puis **A9** (Tableau de bord, maquette A1 `Main.dc.html` ; DA9.1 : mois en cours seulement) sur la
-   branche `a9`. **Budget des connexions des parcours plein (18 / 18)** : réutiliser une connexion
-   existante. Tout changement de `backend/` : arrêt avant.
+1. **Attendre le « Continue » de Loick** (rapport `rapports/A9.md`).
+2. Puis **A10** (Finitions : états, accessibilité, NVDA avec Loick (DA10.1), sécurité, parcours complet
+   par rôle, Firefox, guide) sur la branche `a10`. Nouveau parcours : reprendre une session
+   (`test.use({ session })`), 0 connexion. Tout changement de `backend/` : arrêt avant.
 
 ## Choix faits en route
 
@@ -263,3 +268,19 @@ Depuis `frontend/admin` :
   vérifier l'absence d'un bouton par un nom qui COMMENCE par le verbe.
 - Un passage avec `-Grep` vide `build/e2e` : copier les captures avant le passage suivant.
 - Budget des connexions des parcours : 18 / 18 (le membre invité d'A8).
+
+## A9 : choix et leçons (30/11/2026)
+
+- Parcours : sessions reprises (`test.use({ session: "support" | "admin" })`, `e2e/support/sessions.ts`) ;
+  fichiers joués dans l'ordre alphabétique (numérotés), un seul processus. Vraies connexions : seulement les
+  parcours qui testent la connexion. Budget : 15 / 18 (compte dans `build/e2e/tentatives-de-connexion.txt`,
+  car Playwright relance son processus après un échec).
+- Lire l'API dans un parcours : `apiGet(page, …)` (relit la page sur 401 : jeton d'une minute expiré).
+- Un passage `-Grep` doit inclure les deux parcours de connexion qui enregistrent les sessions
+  (« support : connecté », « admin : mot de passe puis code »).
+- Ne pas lancer la suite unitaire PENDANT les parcours : dépassements de délai et processus qui ne
+  démarrent pas.
+- Recharts : largeur mesurée (pas de `ResponsiveContainer`), `accessibilityLayer={false}`, résumé en
+  `aria-label` sur un `role="img"` et tableau dépliable ; marges latérales pour la première étiquette.
+- Fiche utilisateur et détail de transaction : le titre de la page est le nom ou la référence, pas
+  « Utilisateur » / « Transaction ».

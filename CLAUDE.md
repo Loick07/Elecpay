@@ -416,4 +416,14 @@ Permissions (matrice lue dans l'API), Tarifs datés (super admin : nouvelle vers
 entiers sans virgule), Intégrations (aucun secret). `FormDialog` commun. Test transversal : les 14 actions
 d'A3 à A7 au journal avec leur auteur (`e2e/support/journal.ts`). Budget des connexions des parcours :
 18 / 18. 507 tests + 11 parcours.
-**En attente du « Continue » de Loick avant A9.**
+**A9 (Tableau de bord) ✅ terminé le 30/11/2026** — rapport `frontend/admin/rapports/A9.md`, CI `Admin` verte,
+rien dans `backend/`. **Sessions réutilisées dans les parcours** (A9.0, demande de Loick) : une vraie connexion
+par rôle dans `e2e/01-connexion.spec.ts`, puis `test.use({ session: "admin" })` (`e2e/support/sessions.ts`,
+`storageState` réenregistré après chaque parcours) ; vraies connexions seulement pour ce qui teste la
+connexion ; **15 tentatives par passage** (18 avant ; limite de l'API 20, inchangée), compte écrit dans un
+fichier du passage ; nouveaux parcours = 0 connexion ; `apiGet` (`e2e/support/journal.ts`) pour lire l'API
+avec la session de la page. `src/features/dashboard/` (accueil `/`) : 4 indicateurs avec lien, encaissements
+30 jours (Recharts 3.11.3) et factures par statut, chacun avec son **équivalent en texte** (résumé lu,
+tableau des 30 jours), « À surveiller » → écran concerné (`watchTarget` ; compteur ouvert par
+`/compteurs?compteur={id}`), activité de l'équipe ; mois en cours seulement (DA9.1) ; page provisoire
+supprimée. 26 parcours. **En attente du « Continue » de Loick avant A10.**

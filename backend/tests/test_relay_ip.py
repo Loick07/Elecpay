@@ -72,7 +72,7 @@ def test_relayed_ip_is_believed_only_with_the_right_secret(ip, presented, expect
     assert relayed_client_ip(ip, presented, expected) == result
 
 
-def test_the_secret_must_be_long_and_is_never_shown_in_errors(test_settings):
+def test_the_secret_must_be_long_and_is_never_shown_in_errors(test_settings, monkeypatch):
     base = {"database_url": "mysql+pymysql://u:p@127.0.0.1:3307/x", "jwt_secret": "j" * 40}
     short = "trop-court-" + "c" * 10
     with pytest.raises(ValidationError, match="PROXY_SECRET doit faire au moins 32") as error:
@@ -80,6 +80,7 @@ def test_the_secret_must_be_long_and_is_never_shown_in_errors(test_settings):
     assert short not in str(error.value)  # la valeur saisie n'est pas recopiée
     # Cas général : un réglage manquant ne recopie aucune autre valeur (secrets compris).
     jwt = "jwt-secret-qui-ne-doit-pas-s-afficher-" + "x" * 20
+    monkeypatch.delenv("DATABASE_URL", raising=False)  # défini dans l'environnement de la CI
     with pytest.raises(ValidationError, match="database_url") as missing:
         Settings(_env_file=None, jwt_secret=jwt, proxy_secret=SECRET)
     assert jwt not in str(missing.value)

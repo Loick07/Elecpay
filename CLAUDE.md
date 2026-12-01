@@ -441,4 +441,14 @@ l'admin AVANT `11-mot-de-passe` (la 2FA de l'admin y est réinitialisée). Firef
 `frontend/admin/docs/UTILISATION.md` et `NVDA.md` (essai NVDA : connexion OK, points 2 à 7 à faire plus
 tard). « Issues » de Next en développement : extension du navigateur de Loick, pas ElecPay (lisible par
 `/_next/mcp`, outil `get_errors`). 520 tests + 32 parcours (15 connexions). **Relancer la démo publique
-après le `git pull`.** **En attente du « Continue » de Loick avant A11.**
+après le `git pull`.**
+**A11 (Mise en ligne sur Vercel) ✅ terminé le 02/12/2026** — rapport `frontend/admin/rapports/A11.md`, CI
+`Admin` et `Backend` vertes. **Back-office en ligne : https://elecpay-alpha.vercel.app** (projet Vercel
+`elecpay-alpha`, Hobby, racine `frontend/admin`, `vercel.json` : Paris `cdg1`, seule `main` déployée) ;
+variables saisies par Loick : `ELECPAY_API_URL` = l'API publique ngrok, `ELECPAY_PROXY_SECRET` (Sensitive,
+Production). CORS inchangé (le relais appelle l'API côté serveur). **Relais signé (backend, accord de Loick)** :
+`PROXY_SECRET` (API, `deploy\ngrok.env`, tiré par `public.ps1 -Step secret-relais`, jamais affiché ni lu) ;
+l'IP de `X-ElecPay-Client-IP` n'est crue qu'avec le bon secret ; `hide_input_in_errors` (aucune valeur saisie
+dans une erreur de configuration). Guide `frontend/admin/docs/VERCEL.md`. Workflow `Backend` : sur une branche,
+seulement par pull request. 2075 tests du backend. **Le back-office (A0 → A11) est terminé.** Reste :
+essai NVDA complet, vérification du chiffre de l'IP au journal en ligne. **En attente de Loick.**

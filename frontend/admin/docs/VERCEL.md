@@ -51,7 +51,8 @@ affiché**, et il est copié dans le presse-papiers. Relancer ensuite la démo p
 1. <https://vercel.com>, puis **Add New… → Project**.
 2. Dans la liste des dépôts, **Import** à côté de `Elecpay`.
 3. Écran **Configure Project** :
-   - **Project Name** : `elecpay-admin` ;
+   - **Project Name** : `elecpay-alpha` (nom retenu le 02/12/2026 ; adresse
+     <https://elecpay-alpha.vercel.app>) ;
    - **Framework Preset** : Next.js (détecté seul) ;
    - **Root Directory** : **Edit**, choisir `frontend/admin`, puis **Continue** ;
    - **Build and Output Settings** : ne rien changer ;
@@ -63,7 +64,9 @@ affiché**, et il est copié dans le presse-papiers. Relancer ensuite la démo p
 ### 2.3 Après le premier déploiement
 
 - **Settings → Environment Variables** : `ELECPAY_PROXY_SECRET` en **Sensitive**, seulement pour
-  **Production**.
+  **Production** ; `ELECPAY_API_URL` seulement pour **Production**. Une variable existante ne peut
+  pas devenir Sensitive : la supprimer, relancer l'étape 2.1 (secret recopié, inchangé), la recréer
+  Sensitive (clé tapée au clavier, valeur collée), puis **Redeploy**.
 - **Settings → Git** : **Production Branch** = `main`.
 
 ## 3. Vérifier (après chaque mise en ligne)

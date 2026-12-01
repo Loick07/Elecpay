@@ -3,6 +3,14 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
+## État au 02/12/2026 : A11 terminée, back-office terminé (A0 → A11)
+
+- **A11 ✅** (rapport `rapports/A11.md`) : en ligne sur https://elecpay-alpha.vercel.app (projet
+  `elecpay-alpha`, Paris, `main` seulement), relié à l'API publique (PC + ngrok) ; relais signé (backend,
+  accord de Loick, PR n° 2) ; `vercel.json` + `docs/VERCEL.md` (PR n° 3). Tout dans `main`, CI vertes.
+- Restent : essai NVDA complet (points 2 à 7) ; Loick compare l'IP du journal en ligne avec la sienne.
+- **Ne rien commencer sans une demande de Loick.**
+
 ## État au 01/12/2026 : A10 terminée, en attente du « Continue »
 
 - **A10 ✅** (rapport `rapports/A10.md`) : revue de chaque écran des 3 rôles (axe 1440 et 390 px,
@@ -56,9 +64,7 @@ Mis à jour et commité avec chaque sauvegarde.
 
 ## Prochaine action
 
-1. **Attendre le « Continue » de Loick** (rapport `rapports/A10.md`).
-2. Puis **A11** (Vercel, guide `docs/VERCEL.md` ; compte, projet et variables secrètes saisis par Loick ;
-   ⚠️ arrêt avant de toucher `backend/` pour l'IP réelle, DA11.1) sur la branche `a11`.
+1. **Attendre Loick** (rapport `rapports/A11.md`) : le plan du back-office est terminé.
 
 ## Choix faits en route
 
@@ -310,3 +316,15 @@ Depuis `frontend/admin` :
 - « Issues » de Next en développement : lire `get_errors` (POST `/_next/mcp`, `tools/call`) avant de
   chercher dans le code ; celles de Loick venaient d'une extension de son navigateur.
 - Workflow `Backend` : ne tourne sur une branche qu'avec une pull request (sinon seulement sur `main`).
+
+## A11 : choix et leçons (02/12/2026)
+
+- Le navigateur ne parle qu'au back-office : aucun CORS à ouvrir pour Vercel ; cookies sans domaine.
+- IP réelle : seulement `x-forwarded-for` (réécrit par Vercel) ; envoyée seulement si
+  `ELECPAY_PROXY_SECRET` est configuré.
+- Vercel : une variable existante ne devient pas Sensitive (la recréer, puis Redeploy) ; `x-vercel-id`
+  dit la région (`…::cdg1::…`).
+- Pydantic recopie les valeurs saisies dans ses erreurs : `hide_input_in_errors=True` dans les réglages.
+- Sous ce Windows, `bash` lancé par Node est l'amorce de WSL sans distribution : ne pas compter dessus
+  dans un test (exécuter seulement si un shell POSIX répond).
+- Le dossier de travail est celui de la démo publique : rester sur `main` quand Loick relance la démo.

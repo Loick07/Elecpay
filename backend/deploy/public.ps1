@@ -9,6 +9,8 @@
 #   .\deploy\public.ps1 -Step sauvegarde   # copie de la base (14 gardées)
 #   .\deploy\public.ps1 -Step restaurer -Fichier deploy\sauvegardes\<fichier>.sql
 #   .\deploy\public.ps1 -Step verifier     # santé de l'API, en local puis par ngrok
+#   .\deploy\public.ps1 -Step secret-relais  # back-office sur Vercel (A11) : secret du relais signé,
+#                                            # tiré une fois, copié dans le presse-papiers
 #
 # Sécurité :
 # - une seule base touchée, `elecpay_public` (nom écrit EN DUR), avec son propre utilisateur
@@ -17,12 +19,14 @@
 # - l'API n'écoute que 127.0.0.1 : seul ngrok (lancé à part, par Loick) l'expose.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('preparer', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier')]
+    [ValidateSet('preparer', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier', 'secret-relais')]
     [string]$Step,
     # Fichier de configuration (par défaut deploy\ngrok.env ; autre chemin : tests du garde-fou).
     [string]$EnvFile,
     # Pour -Step restaurer : la sauvegarde à remettre en place.
-    [string]$Fichier
+    [string]$Fichier,
+    # Pour -Step secret-relais : ne pas toucher au presse-papiers (tests automatiques).
+    [switch]$SansPressePapiers
 )
 $ErrorActionPreference = 'Stop'
 
@@ -146,7 +150,7 @@ FLUSH PRIVILEGES;
         $null = Use-PublicConfig
         # Valide TOUTE la configuration comme au démarrage de l'API (garde-fous de production).
         # Pas de guillemets doubles : Windows PowerShell 5.1 les retire des arguments.
-        Invoke-Backend @('-c', 'from app.core.config import get_settings; s = get_settings(); print(''Configuration valide :'', s.app_env, s.receipt_verify_url, s.cors_origins, s.trusted_proxies)')
+        Invoke-Backend @('-c', 'from app.core.config import get_settings; s = get_settings(); print(''Configuration valide :'', s.app_env, s.receipt_verify_url, s.cors_origins, s.trusted_proxies, ''secret du relais :'', bool(s.proxy_secret.get_secret_value()))')
     }
     'migrer' {
         $null = Use-PublicConfig
@@ -229,6 +233,34 @@ FLUSH PRIVILEGES;
         $ErrorActionPreference = 'Stop'
         if ($code -ne 0) { throw 'Restauration en échec.' }
         Write-Host "Base $publicDatabase restaurée."
+    }
+    'secret-relais' {
+        # Relais signé du back-office (A11, DA11.1) : le même secret dans deploy\ngrok.env
+        # (PROXY_SECRET, lu par l'API) et dans Vercel (ELECPAY_PROXY_SECRET, collé par Loick).
+        # Tiré une seule fois ; ensuite, seulement recopié. JAMAIS affiché.
+        $values = Read-EnvFile $EnvFile
+        Assert-PublicConfig $values
+        if ($values['PROXY_SECRET']) {
+            $secret = $values['PROXY_SECRET']
+            Write-Host 'Le secret du relais existe déjà dans deploy\ngrok.env (non affiché) : il ne change pas.'
+        } else {
+            $secret = New-Secret
+            $found = $false
+            $lines = foreach ($line in Get-Content -Encoding UTF8 $EnvFile) {
+                if ($line -match '^\s*PROXY_SECRET\s*=') { $found = $true; "PROXY_SECRET=$secret" } else { $line }
+            }
+            if (-not $found) { $lines = @($lines) + "PROXY_SECRET=$secret" }
+            [IO.File]::WriteAllLines($EnvFile, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
+            Write-Host 'Secret du relais tiré au hasard et ajouté à deploy\ngrok.env (non affiché).'
+        }
+        if ($SansPressePapiers) {
+            Write-Host 'Presse-papiers non modifié (-SansPressePapiers).'
+        } else {
+            Set-Clipboard -Value $secret
+            Write-Host 'Il est copié dans le presse-papiers : collez-le dans Vercel, variable ELECPAY_PROXY_SECRET.'
+            Write-Host 'Ensuite, copiez n''importe quel autre texte pour le retirer du presse-papiers.'
+        }
+        Write-Host 'Relancez la démo publique (Arrêter puis Démarrer) pour que l''API le prenne en compte.'
     }
     'verifier' {
         $local = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/v1/health' -TimeoutSec 5

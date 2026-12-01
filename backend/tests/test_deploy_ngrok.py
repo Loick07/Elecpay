@@ -42,7 +42,7 @@ def filled_example() -> dict[str, str]:
 
 def test_the_example_holds_no_secret():
     values = read_env(DEPLOY / "ngrok.env.example")
-    for key in (*SECRET_KEYS, "DATABASE_URL"):
+    for key in (*SECRET_KEYS, "DATABASE_URL", "PROXY_SECRET"):
         assert values[key] == "", f"{key} doit rester vide dans le modèle (tiré sur le PC)"
 
 
@@ -153,3 +153,88 @@ def test_public_script_accepts_the_filled_example(tmp_path):
     assert DOMAIN in result.stdout
     for key in SECRET_KEYS:  # aucun secret affiché
         assert filled_example()[key] not in result.stdout + result.stderr
+
+
+# --- Secret du relais signé (A11, DA11.1) : tiré une fois, jamais affiché ---------------------
+
+
+def run_step(tmp_path: Path, step: str, *extra: str) -> subprocess.CompletedProcess:
+    return subprocess.run(  # noqa: S603 (PowerShell du système, script du projet)
+        [
+            SHELL,
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(DEPLOY / "public.ps1"),
+            "-Step",
+            step,
+            "-EnvFile",
+            str(tmp_path / "ngrok.env"),
+            *extra,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+def write_env(tmp_path: Path, values: dict[str, str]) -> Path:
+    env_file = tmp_path / "ngrok.env"
+    env_file.write_text("\n".join(f"{k}={v}" for k, v in values.items()), encoding="utf-8")
+    return env_file
+
+
+@needs_powershell
+def test_relay_secret_is_drawn_once_and_never_shown(tmp_path):
+    env_file = write_env(tmp_path, filled_example())
+    first = run_step(tmp_path, "secret-relais", "-SansPressePapiers")
+    assert first.returncode == 0, first.stdout + first.stderr
+    secret = read_env(env_file)["PROXY_SECRET"]
+    assert len(secret) >= 32
+    assert secret not in first.stdout + first.stderr  # jamais affiché
+    assert "(non affich" in first.stdout  # sortie de PowerShell 5.1 : accents incertains
+    # Les autres valeurs ne bougent pas.
+    after = read_env(env_file)
+    assert {k: v for k, v in after.items() if k != "PROXY_SECRET"} == {
+        k: v for k, v in filled_example().items() if k != "PROXY_SECRET"
+    }
+    # Deuxième passage : le même secret (Vercel n'a pas à être modifié), toujours pas affiché.
+    second = run_step(tmp_path, "secret-relais", "-SansPressePapiers")
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert read_env(env_file)["PROXY_SECRET"] == secret
+    assert "existe d" in second.stdout
+    assert secret not in second.stdout + second.stderr
+    # La configuration reste acceptée en production, et l'étape « config » ne l'affiche pas.
+    settings = Settings(_env_file=None, **{k.lower(): v for k, v in after.items()})
+    assert settings.proxy_secret.get_secret_value() == secret
+    checked = run_config(tmp_path, after)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert "secret du relais : True" in checked.stdout
+    assert secret not in checked.stdout + checked.stderr
+
+
+@needs_powershell
+def test_relay_secret_refuses_a_configuration_that_is_not_the_public_one(tmp_path):
+    values = {
+        **filled_example(),
+        "DATABASE_URL": PUBLIC_DB.replace("/elecpay_public?", "/elecpay?"),
+    }
+    env_file = write_env(tmp_path, values)
+    before = env_file.read_text(encoding="utf-8")
+    result = run_step(tmp_path, "secret-relais", "-SansPressePapiers")
+    assert result.returncode != 0
+    assert "Refus" in result.stdout + result.stderr
+    assert env_file.read_text(encoding="utf-8") == before  # rien n'est écrit
+
+
+def test_the_script_never_prints_the_relay_secret():
+    script = (DEPLOY / "public.ps1").read_text(encoding="utf-8-sig")
+    shown = [
+        line
+        for line in script.splitlines()
+        if "$secret" in line and ("Write-Host" in line or "Write-Output" in line)
+    ]
+    assert shown == []

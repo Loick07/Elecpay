@@ -27,10 +27,11 @@ En production, l'API **refuse de démarrer** si un réglage de sécurité manque
 | `TWO_FACTOR_KEY` | ≥ 32 caractères, ≠ `JWT_SECRET` | chiffre les secrets de double authentification |
 | `PAYMENT_WEBHOOK_SECRET` | ≥ 32 caractères | vérifie la signature des webhooks des opérateurs |
 | `RECEIPT_VERIFY_URL` | en `https://` | adresse imprimée dans le QR code des reçus |
-| `CORS_ORIGINS` | origines en `https://` | site du back-office, ex. `https://admin.elecpay.cg` |
+| `CORS_ORIGINS` | origines en `https://` | seulement pour un site qui appellerait l'API **depuis le navigateur** ; inutile pour le back-office Next.js, dont le relais appelle l'API côté serveur |
 | `AUTH_COOKIE_SECURE` | `true` (imposé) | cookies du back-office seulement en HTTPS |
 | `TEAM_2FA_REQUIRED` | `true` (imposé) | double authentification obligatoire pour admin et super admin |
 | `TRUSTED_PROXIES` | IP / réseau du proxy | seulement derrière eux, l'IP réelle est lue dans `X-Forwarded-For` |
+| `PROXY_SECRET` | ≥ 32 caractères, facultatif | relais signé du back-office (Vercel) : l'IP du navigateur n'est crue qu'avec ce secret (section 7.7) |
 | `RATE_LIMIT_PER_MINUTE` | `300` | requêtes par IP et par minute (0 = aucune limite) |
 | `LOG_FORMAT` | `json` (par défaut en production) | journaux sur la sortie standard, une ligne JSON par événement |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
@@ -297,3 +298,29 @@ Sécurité :
 veux un jour, copie le raccourci « ElecPay — Démarrer la démo » dans le dossier de démarrage
 (`Win+R`, puis `shell:startup`) ; pour l'annuler, retire-le de ce dossier. Attention : la démo serait
 alors en ligne dès que le PC s'allume.
+
+### 7.7 Back-office sur Vercel : secret du relais signé (A11)
+
+Le back-office en ligne (Vercel) n'appelle jamais l'API depuis le navigateur : son relais
+(`/api/v1/*`, côté serveur) le fait. Rien à changer dans `CORS_ORIGINS` ni dans `TRUSTED_PROXIES`.
+
+Sans précaution, l'API prendrait l'adresse de **Vercel** pour celle de chaque membre de l'équipe
+(journal faussé, limites partagées). Le relais envoie donc l'IP du navigateur dans
+`X-ElecPay-Client-IP`, avec un secret partagé dans `X-ElecPay-Relay-Secret` ; l'API ne la croit
+qu'avec le bon secret (`app/core/request_context.py`, tests `tests/test_relay_ip.py`).
+
+Une seule fois, depuis `backend/` :
+
+```powershell
+.\deploy\public.ps1 -Step secret-relais
+```
+
+- le secret est tiré au hasard, ajouté à `deploy\ngrok.env` (`PROXY_SECRET`, ignoré par git) et
+  **jamais affiché** ; relancer l'étape ne le change pas (il est seulement recopié) ;
+- il est copié dans le presse-papiers : le coller dans Vercel, variable **`ELECPAY_PROXY_SECRET`**
+  (Settings → Environment Variables), puis copier un autre texte pour l'effacer ;
+- relancer la démo publique (Arrêter puis Démarrer) pour que l'API le prenne en compte ;
+  `.\deploy\public.ps1 -Step config` affiche alors « secret du relais : True ».
+
+Changer le secret : retirer la ligne `PROXY_SECRET=…` de `deploy\ngrok.env` (sans l'afficher),
+relancer l'étape, recoller dans Vercel, redéployer le back-office et relancer la démo.

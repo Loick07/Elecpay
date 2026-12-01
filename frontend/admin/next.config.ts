@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_SERVER } from "next/constants";
 
-import { apiOrigin } from "./src/lib/relay/config";
+import { apiOrigin, relaySecret } from "./src/lib/relay/config";
 import { SECURITY_HEADERS } from "./src/lib/security/headers";
 
 // Back-office ElecPay. Toutes les données sont lues DANS LE NAVIGATEUR, à travers le relais
@@ -37,6 +37,7 @@ export default function config(phase: string): NextConfig {
       process.env.ELECPAY_API_URL,
       phase === PHASE_DEVELOPMENT_SERVER ? "development" : "production",
     );
+    relaySecret(process.env.ELECPAY_PROXY_SECRET); // facultatif ; trop court : refusé
   }
   return nextConfig;
 }

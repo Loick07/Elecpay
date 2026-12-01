@@ -65,3 +65,22 @@ export function apiOrigin(value: string | undefined, nodeEnv: string | undefined
   }
   return url.origin;
 }
+
+/** Longueur minimale du secret du relais signé (comme `PROXY_SECRET` dans l'API). */
+export const RELAY_SECRET_MIN_LENGTH = 32;
+
+/**
+ * Secret du relais signé (`ELECPAY_PROXY_SECRET`, A11 / DA11.1) : variable SERVEUR de Vercel,
+ * saisie par Loick, jamais dans le code du navigateur (contrôlé par `tool/bundle-check.ts`).
+ * Absente : le relais n'envoie aucune IP (développement, tests). Trop courte : refusée, sans
+ * jamais recopier la valeur dans le message.
+ */
+export function relaySecret(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (value.length < RELAY_SECRET_MIN_LENGTH) {
+    throw new RelayConfigError(
+      `ELECPAY_PROXY_SECRET : au moins ${RELAY_SECRET_MIN_LENGTH} caractères (le même que PROXY_SECRET de l'API).`,
+    );
+  }
+  return value;
+}

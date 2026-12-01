@@ -1,8 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { apiOrigin, DEV_API_URL, RelayConfigError } from "./config";
-import { MAX_BODY_BYTES, relay, type RelayLogEntry } from "./relay";
+import { apiOrigin, DEV_API_URL, RelayConfigError, relaySecret } from "./config";
+import {
+  browserIp,
+  MAX_BODY_BYTES,
+  relay,
+  RELAY_IP_HEADER,
+  RELAY_SECRET_HEADER,
+  type RelayLogEntry,
+} from "./relay";
 
 const API = "https://api.exemple.cg";
 const SITE = "http://localhost:3000";
@@ -34,6 +41,7 @@ async function run(
   segments: string[],
   init: RequestInit & { headers?: Record<string, string> } = {},
   answer?: () => Response | Promise<Response>,
+  secret?: string,
 ) {
   const api = fakeApi(answer);
   const logs: RelayLogEntry[] = [];
@@ -41,6 +49,7 @@ async function run(
     apiOrigin: API,
     fetch: api.fetch,
     log: (entry) => logs.push(entry),
+    relaySecret: secret,
   });
   return { response, calls: api.calls, logs };
 }
@@ -414,5 +423,74 @@ describe("adresse de l’API (ELECPAY_API_URL, côté serveur)", () => {
     "pas une adresse",
   ])("« %s » : refusé (l’origine seule est attendue)", (value) => {
     expect(() => apiOrigin(value, "production")).toThrow(RelayConfigError);
+  });
+});
+
+describe("relais signé : l’IP du navigateur, seulement avec le secret (A11, DA11.1)", () => {
+  const SECRET = "secret-du-relais-de-test-" + "r".repeat(40);
+
+  it("secret configuré : l’IP posée par Vercel part avec le secret ; jamais dans le journal", async () => {
+    const { calls, logs } = await run(
+      "/api/v1/admin/users",
+      ["admin", "users"],
+      { headers: { "x-forwarded-for": "41.202.1.1, 76.76.21.21" } },
+      undefined,
+      SECRET,
+    );
+    const headers = sentHeaders(calls[0]);
+    expect(headers.get(RELAY_IP_HEADER)).toBe("41.202.1.1");
+    expect(headers.get(RELAY_SECRET_HEADER)).toBe(SECRET);
+    expect(headers.has("x-forwarded-for")).toBe(false);
+    expect(JSON.stringify(logs)).not.toContain(SECRET);
+  });
+
+  it("sans secret (développement, tests) : aucune IP, aucun secret envoyés", async () => {
+    const { calls } = await run("/api/v1/admin/users", ["admin", "users"], {
+      headers: { "x-forwarded-for": "41.202.1.1" },
+    });
+    expect(sentHeaders(calls[0]).has(RELAY_IP_HEADER)).toBe(false);
+    expect(sentHeaders(calls[0]).has(RELAY_SECRET_HEADER)).toBe(false);
+  });
+
+  it("adresse absente ou invalide : rien n’est envoyé (pas même le secret)", async () => {
+    for (const forwarded of [undefined, "pas-une-ip", ""]) {
+      const { calls } = await run(
+        "/api/v1/health",
+        ["health"],
+        forwarded === undefined ? {} : { headers: { "x-forwarded-for": forwarded } },
+        undefined,
+        SECRET,
+      );
+      expect(sentHeaders(calls[0]).has(RELAY_IP_HEADER), String(forwarded)).toBe(false);
+      expect(sentHeaders(calls[0]).has(RELAY_SECRET_HEADER), String(forwarded)).toBe(false);
+    }
+  });
+
+  it("un navigateur ne peut pas envoyer lui-même ces en-têtes", async () => {
+    const { calls } = await run("/api/v1/admin/users", ["admin", "users"], {
+      headers: { [RELAY_IP_HEADER]: "1.2.3.4", [RELAY_SECRET_HEADER]: "devine" },
+    });
+    expect(sentHeaders(calls[0]).has(RELAY_IP_HEADER)).toBe(false);
+    expect(sentHeaders(calls[0]).has(RELAY_SECRET_HEADER)).toBe(false);
+  });
+
+  it("IP du navigateur : la première adresse, IPv4 ou IPv6", () => {
+    expect(browserIp("41.202.1.1")).toBe("41.202.1.1");
+    expect(browserIp(" 2001:db8::7 , 76.76.21.21")).toBe("2001:db8::7");
+    expect(browserIp("pas-une-ip")).toBeNull();
+    expect(browserIp(null)).toBeNull();
+  });
+
+  it("ELECPAY_PROXY_SECRET : facultatif ; trop court, refusé sans recopier la valeur", () => {
+    expect(relaySecret(undefined)).toBeUndefined();
+    expect(relaySecret("")).toBeUndefined();
+    expect(relaySecret(SECRET)).toBe(SECRET);
+    const short = "trop-court-" + "c".repeat(10);
+    expect(() => relaySecret(short)).toThrow(RelayConfigError);
+    try {
+      relaySecret(short);
+    } catch (error) {
+      expect((error as Error).message).not.toContain(short);
+    }
   });
 });

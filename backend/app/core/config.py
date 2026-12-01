@@ -31,6 +31,10 @@ class Settings(BaseSettings):
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",  # une variable inconnue dans le .env n'empêche pas le démarrage
+        # Une configuration refusée au démarrage ne recopie JAMAIS les valeurs saisies dans son
+        # message (Pydantic le fait par défaut : un secret trop court, ou toutes les valeurs du
+        # .env pour un réglage manquant, s'afficheraient dans la fenêtre de l'API). Vu en A11.
+        hide_input_in_errors=True,
     )
 
     app_env: Literal["development", "test", "production"] = "development"
@@ -87,6 +91,11 @@ class Settings(BaseSettings):
     # répartiteur de charge de l'hébergeur. Seulement derrière eux, l'IP réelle du client est
     # lue dans X-Forwarded-For ; vide = l'en-tête est ignoré (personne ne peut usurper une IP).
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Relais signé du back-office (A11, décision DA11.1) : derrière Vercel, l'API verrait l'IP de
+    # Vercel. Le relais envoie l'IP du navigateur dans X-ElecPay-Client-IP, avec ce secret dans
+    # X-ElecPay-Relay-Secret ; l'IP n'est retenue que si le secret est le bon. Vide : en-têtes
+    # ignorés. Au moins 32 caractères aléatoires ; jamais affiché ni écrit dans les journaux.
+    proxy_secret: SecretStr = SecretStr("")
     # Limite globale de requêtes par IP et par minute (en plus des limites de l'auth). 0 = aucune.
     rate_limit_per_minute: int = Field(default=300, ge=0, le=100_000)
 
@@ -105,6 +114,16 @@ class Settings(BaseSettings):
     def split_comma_list(cls, value: object) -> object:
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("proxy_secret")
+    @classmethod
+    def proxy_secret_is_long_enough(cls, value: SecretStr) -> SecretStr:
+        secret = value.get_secret_value()
+        if secret and len(secret) < MIN_JWT_SECRET_LENGTH:
+            raise ValueError(
+                f"PROXY_SECRET doit faire au moins {MIN_JWT_SECRET_LENGTH} caractères aléatoires"
+            )
         return value
 
     @field_validator("trusted_proxies")

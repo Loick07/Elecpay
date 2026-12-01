@@ -10,7 +10,11 @@
 // - une requête qui MODIFIE doit venir du back-office lui-même (`Origin`, `Sec-Fetch-Site`), en plus
 //   du jeton anti-CSRF que vérifie l'API ;
 // - en-têtes transmis sur liste blanche, cookies `elecpay_*` seulement ; aucun en-tête d'adresse IP
-//   (l'IP réelle passera par un en-tête signé, décision DA11.1, étape A11) ;
+//   venu du navigateur ;
+// - relais signé (A11, DA11.1) : si le secret `ELECPAY_PROXY_SECRET` est configuré (sur Vercel
+//   seulement), l'IP du navigateur part dans `X-ElecPay-Client-IP` avec le secret dans
+//   `X-ElecPay-Relay-Secret` ; l'API ne la croit qu'avec le bon secret. Le secret n'apparaît
+//   jamais dans le journal du relais ;
 // - `ngrok-skip-browser-warning` ajouté (sinon ngrok répond par sa page d'avertissement) ;
 // - API injoignable, trop lente ou réponse inattendue : erreur au format commun de l'API
 //   (`{"error": {"code", "message", "details"}}`) avec un `X-Request-ID` à citer ;
@@ -18,6 +22,7 @@
 //   un corps de requête ni un numéro de téléphone ;
 // - jetons dans le CORPS d'une réponse (`POST /me/password`, pensé pour le mobile) : retirés, le code
 //   de la page ne les voit jamais (le back-office n'a que ses cookies httpOnly).
+import { isIP } from "node:net";
 
 export type RelayLogEntry = {
   method: string;
@@ -30,6 +35,8 @@ export type RelayLogEntry = {
 export type RelayOptions = {
   /** Origine de l'API (`apiOrigin()` de `config.ts`). */
   apiOrigin: string;
+  /** Secret du relais signé (`relaySecret()` de `config.ts`) ; absent : aucune IP envoyée. */
+  relaySecret?: string | undefined;
   fetch?: typeof fetch;
   log?: (entry: RelayLogEntry) => void;
   timeoutMs?: number;
@@ -51,6 +58,9 @@ const RELAYED_RESPONSE_HEADERS = [
   "retry-after",
 ];
 const SESSION_COOKIES = new Set(["elecpay_access", "elecpay_refresh", "elecpay_csrf"]);
+/** En-têtes du relais signé (mêmes noms que `backend/app/core/request_context.py`). */
+export const RELAY_IP_HEADER = "X-ElecPay-Client-IP";
+export const RELAY_SECRET_HEADER = "X-ElecPay-Relay-Secret";
 
 /**
  * Routes ouvertes dont la réponse porte des jetons dans son corps (`TokenResponse` du contrat) :
@@ -118,6 +128,15 @@ function isSameOrigin(request: Request): boolean {
   return originHost === host && (site === null || site === "same-origin");
 }
 
+/**
+ * IP du navigateur : la première adresse de `x-forwarded-for`, posé par Vercel (qui le réécrit et
+ * ne laisse passer aucune adresse venue de l'extérieur : un navigateur ne peut pas la choisir).
+ */
+export function browserIp(forwardedFor: string | null): string | null {
+  const first = forwardedFor?.split(",")[0]?.trim() ?? "";
+  return isIP(first) ? first : null;
+}
+
 /** Seulement les cookies de session ElecPay (« Send the backend only what it needs »). */
 function sessionCookies(header: string | null): string | null {
   if (!header) return null;
@@ -182,6 +201,11 @@ export async function relay(
   if (cookie) headers.set("cookie", cookie);
   headers.set("x-request-id", requestId);
   headers.set("ngrok-skip-browser-warning", "1");
+  const clientIp = options.relaySecret ? browserIp(request.headers.get("x-forwarded-for")) : null;
+  if (options.relaySecret && clientIp) {
+    headers.set(RELAY_IP_HEADER, clientIp);
+    headers.set(RELAY_SECRET_HEADER, options.relaySecret);
+  }
 
   let body: ArrayBuffer | undefined;
   if (method !== "GET" && method !== "HEAD") {

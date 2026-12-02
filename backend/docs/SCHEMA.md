@@ -59,6 +59,7 @@ erDiagram
         string customer_number "N° Client"
         int subscribed_power_va "3 kVA = 3000"
         string status "active suspended terminated"
+        smallint billing_route "tournée 1-8, null = sans tournée"
     }
     meter_readings {
         datetime read_at

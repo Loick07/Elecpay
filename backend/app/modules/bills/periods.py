@@ -6,6 +6,15 @@ Périodes calées sur le calendrier, comme E²C (« Juillet-Août 2026 ») : pou
 Dates d'une facture (hypothèses B2, voir backend/docs/FACTURE_E2C.md) :
 - émission = fin de période + `bill_issue_delay_days` (3 j), à 8 h heure du Congo ;
 - échéance = émission + `bill_due_delay_days` (15 j).
+
+Tournées de facturation (démo vivante, V1) : chaque compteur peut appartenir à l'une des 8
+tournées (`Meter.billing_route`) = 2 cycles × 4 jours d'émission.
+- cycle A (tournées 1 à 4) : périodes janvier-février, mars-avril… (comme sans tournée) ;
+- cycle B (tournées 5 à 8) : périodes décalées d'un mois, février-mars, avril-mai…
+  décembre-janvier ;
+- jour d'émission : le 3, 10, 17 ou 24 du mois qui suit la fin de période (fin de période +
+  3, 10, 17 ou 24 jours, la période finissant toujours le dernier jour d'un mois).
+Sans tournée (NULL) : cycle A et délai d'émission des réglages, exactement comme avant.
 """
 
 from dataclasses import dataclass
@@ -16,6 +25,8 @@ from app.core.calendar import MONTHS_PER_YEAR, add_months
 from app.core.timezone import CONGO_TZ
 
 ISSUE_HOUR = time(8, 0)  # factures émises à 8 h, heure du Congo
+ROUTE_COUNT = 8
+ROUTE_ISSUE_DELAYS = (3, 10, 17, 24)  # jours après la fin de période (le 3, 10, 17 ou 24)
 MAX_SEQUENCE = 999_999  # 6 chiffres dans le numéro de facture
 
 
@@ -25,6 +36,48 @@ class BillingSettings(Protocol):
     billing_period_months: int
     bill_issue_delay_days: int
     bill_due_delay_days: int
+
+
+@dataclass(frozen=True, slots=True)
+class BillingSchedule:
+    """Calendrier de facturation d'UN compteur (convient aussi comme `BillingSettings`)."""
+
+    billing_period_months: int
+    bill_issue_delay_days: int
+    bill_due_delay_days: int
+    period_offset_months: int = 0  # cycle B : 1 (périodes décalées d'un mois)
+
+
+def check_route(route: int) -> None:
+    if not 1 <= route <= ROUTE_COUNT:
+        raise ValueError(f"Tournée invalide : {route} (de 1 à {ROUTE_COUNT})")
+
+
+def route_label(route: int | None) -> str | None:
+    """« A1 » … « A4 », « B1 » … « B4 » (None : sans tournée)."""
+    if route is None:
+        return None
+    check_route(route)
+    return f"{'A' if route <= 4 else 'B'}{(route - 1) % 4 + 1}"
+
+
+def schedule_for(route: int | None, settings: BillingSettings) -> BillingSchedule:
+    """Calendrier d'un compteur selon sa tournée (None : celui des réglages, cycle A)."""
+    months = settings.billing_period_months
+    if route is None:
+        return BillingSchedule(months, settings.bill_issue_delay_days, settings.bill_due_delay_days)
+    check_route(route)
+    offset = (1 % months) if route > 4 else 0
+    return BillingSchedule(
+        months,
+        ROUTE_ISSUE_DELAYS[(route - 1) % 4],
+        settings.bill_due_delay_days,
+        offset,
+    )
+
+
+def period_offset(settings: BillingSettings) -> int:
+    return getattr(settings, "period_offset_months", 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,29 +92,32 @@ def check_period_length(months: int) -> None:
         raise ValueError(f"Durée de période invalide : {months} (doit diviser 12)")
 
 
-def is_period_start(day: date, months: int) -> bool:
-    """Vrai si `day` ouvre une période calendaire de `months` mois (1er janvier, 1er mars…)."""
+def is_period_start(day: date, months: int, offset: int = 0) -> bool:
+    """Vrai si `day` ouvre une période calendaire de `months` mois (1er janvier, 1er mars…) ;
+    `offset` : décalage du cycle en mois (cycle B : 1 → 1er février, 1er avril…)."""
     check_period_length(months)
-    return day.day == 1 and (day.month - 1) % months == 0
+    return day.day == 1 and (day.month - 1 - offset) % months == 0
 
 
-def billing_period(start: date, months: int) -> BillingPeriod:
+def billing_period(start: date, months: int, offset: int = 0) -> BillingPeriod:
     """La période de `months` mois qui commence le `start` (qui doit être un début de période)."""
-    if not is_period_start(start, months):
+    if not is_period_start(start, months, offset):
         raise ValueError(f"{start:%d/%m/%Y} n'est pas un début de période de {months} mois")
     return BillingPeriod(start, add_months(start, months) - timedelta(days=1), months)
 
 
-def billing_periods(first_day: date, last_day: date, months: int) -> list[BillingPeriod]:
+def billing_periods(
+    first_day: date, last_day: date, months: int, offset: int = 0
+) -> list[BillingPeriod]:
     """Périodes calendaires complètes comprises entre `first_day` et `last_day` (inclus)."""
     check_period_length(months)
-    # Premier début de période aligné (mois 1, 1 + n, 1 + 2n…) au plus tôt le first_day.
-    start = date(first_day.year, 1, 1)
+    # Premier début de période aligné (mois 1 + offset, 1 + offset + n…) au plus tôt le first_day.
+    start = add_months(date(first_day.year, 1, 1), offset - months)
     while start < first_day:
         start = add_months(start, months)
     periods = []
     while True:
-        period = billing_period(start, months)
+        period = billing_period(start, months, offset)
         if period.end > last_day:
             return periods
         periods.append(period)

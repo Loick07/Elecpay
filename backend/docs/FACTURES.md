@@ -92,7 +92,19 @@ routes, enregistrer le fichier, puis l'ouvrir ou le partager.
 
 Une facture est émise **le 3e jour après la fin de sa période** (8 h, heure de Brazzaville) par le relevé
 quotidien, avec une échéance à 15 jours (hypothèses, voir `FACTURE_E2C.md`). Elle est bimestrielle comme
-chez E²C. Son contenu ne change jamais ; seul son statut évolue (paiement en B7, annulation par
+chez E²C.
+
+**Tournées de facturation** (démo vivante) : un compteur peut appartenir à l'une des 8 tournées
+(`meters.billing_route`) = 2 cycles × 4 jours d'émission.
+
+| Tournées | Périodes | Émission | Échéance |
+|---|---|---|---|
+| A1 à A4 (1 à 4) | janv.-févr., mars-avril… | le 3, 10, 17 ou 24 du mois qui suit | émission + 15 j |
+| B1 à B4 (5 à 8) | févr.-mars, avril-mai… déc.-janv. | le 3, 10, 17 ou 24 du mois qui suit | émission + 15 j |
+
+Sans tournée : cycle A, émission le 3, comme avant. Si le relevé quotidien n'a pas tourné le jour d'une
+tournée (PC éteint), la facture est émise au passage suivant avec sa **date d'émission et son échéance
+prévues** : aucune facture n'est sautée. Son contenu ne change jamais ; seul son statut évolue (paiement en B7, annulation par
 l'administration en B10). Une facture payée est entièrement figée.
 
 ## Codes d'erreur

@@ -45,6 +45,7 @@ def generate_bills(
     due_delay_days: int,
     as_of: date,
     billed_power_va: int | None = None,
+    period_offset_months: int = 0,
 ) -> list[SimulatedBill]:
     """Factures des périodes complètes déjà émises à la date `as_of` (date locale)."""
     if not readings:
@@ -52,7 +53,9 @@ def generate_bills(
     by_day = {local_date(r.read_at): r for r in readings}
     days = sorted(by_day)
     # Les relevés vont de minuit du premier jour à minuit du lendemain du dernier jour.
-    periods = billing_periods(days[0], days[-1] - timedelta(days=1), period_months)
+    periods = billing_periods(
+        days[0], days[-1] - timedelta(days=1), period_months, period_offset_months
+    )
 
     bills = []
     for period in periods:

@@ -8,7 +8,10 @@ Utilisé par le relevé quotidien, le jeu de démo et l'import d'historique d'un
 
 Règles :
 - une facture couvre une période calendaire complète (voir `periods.py`) ;
-- elle n'est émise qu'à partir de sa date d'émission (fin de période + 3 jours) ;
+- elle n'est émise qu'à partir de sa date d'émission : fin de période + 3 jours, ou le jour
+  de la tournée du compteur (3, 10, 17 ou 24, cycle A ou B : `Meter.billing_route`) ;
+- émise en retard (relevé quotidien qui n'a pas tourné ce jour-là : PC éteint), elle garde sa
+  date d'émission et son échéance PRÉVUES, comme si E²C l'avait émise à temps ;
 - index de facturation = premier relevé de la journée (minuit, heure du Congo) au premier
   jour de la période (ancien index) et au lendemain du dernier jour (nouvel index) ;
   aucun des deux ne peut être en anomalie ;
@@ -51,6 +54,7 @@ from app.modules.bills.notifications import bill_overdue_notification
 from app.modules.bills.periods import (
     MAX_SEQUENCE,
     BillingPeriod,
+    BillingSchedule,
     BillingSettings,
     bill_reference,
     billing_period,
@@ -58,6 +62,7 @@ from app.modules.bills.periods import (
     is_period_start,
     issue_day,
     issued_at,
+    schedule_for,
 )
 from app.modules.bills.reminders import bill_recipients
 from app.modules.consumption.models import MeterReading, ReadingSource
@@ -70,6 +75,11 @@ from app.modules.tariffs.models import Tariff
 class IssuedBill:
     bill: Bill
     created: bool  # faux : la facture existait déjà (appel répété)
+
+
+def meter_schedule(meter: Meter, settings: BillingSettings) -> BillingSchedule:
+    """Calendrier de facturation du compteur (sa tournée, ou celui des réglages)."""
+    return schedule_for(meter.billing_route, settings)
 
 
 def tariff_at(session: Session, day: date) -> Tariff | None:
@@ -96,13 +106,14 @@ def generate_bill(
     `today` : date locale du jour (Brazzaville). Lève une `BillingError` si c'est impossible.
     `reissue_at` : instant de la réémission d'une période annulée (administration seulement).
     """
-    months = settings.billing_period_months
-    if not is_period_start(period_start, months):
+    schedule = meter_schedule(meter, settings)
+    months, offset = schedule.billing_period_months, schedule.period_offset_months
+    if not is_period_start(period_start, months, offset):
         raise InvalidBillingPeriodError(
             details={"period_start": period_start.isoformat(), "months": months}
         )
-    period = billing_period(period_start, months)
-    normal_day = issue_day(period, settings)
+    period = billing_period(period_start, months, offset)
+    normal_day = issue_day(period, schedule)
     details = _details(meter, period)
     if normal_day > today:
         raise BillingPeriodNotClosedError(details=details | {"issue_date": normal_day.isoformat()})
@@ -143,7 +154,7 @@ def generate_bill(
         amount_fees=computation.amount_fees,
         amount_total=computation.amount_total,
         due_date=(
-            due_date(period, settings)
+            due_date(period, schedule)
             if reissue_at is None
             else day + timedelta(days=settings.bill_due_delay_days)
         ),

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.timezone import CONGO_TZ, local_date
 from app.modules.bills.models import BillStatus
 from app.modules.bills.periods import BillingSettings, billing_periods, issue_day
-from app.modules.bills.service import generate_bill, tariff_at
+from app.modules.bills.service import generate_bill, meter_schedule, tariff_at
 from app.modules.meters.models import Meter
 from app.simulators.demo_dataset import profile_for
 from app.simulators.persistence import insert_readings
@@ -55,10 +55,13 @@ def backfill_meter_history(
     if tariff_at(session, first_day) is None:  # aucun tarif en vigueur : relevés seulement
         return ImportedHistory(imported_readings, 0, first_day)
     last_day = local_date(readings[-1].read_at) - timedelta(days=1)
+    schedule = meter_schedule(meter, settings)
     periods = [
         period
-        for period in billing_periods(first_day, last_day, settings.billing_period_months)
-        if issue_day(period, settings) <= today
+        for period in billing_periods(
+            first_day, last_day, schedule.billing_period_months, schedule.period_offset_months
+        )
+        if issue_day(period, schedule) <= today
     ]
     for position, period in enumerate(periods, start=1):
         bill = generate_bill(session, meter, period.start, today=today, settings=settings).bill

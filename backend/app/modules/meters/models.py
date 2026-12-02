@@ -3,7 +3,7 @@
 from datetime import date
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Date, Integer, String
+from sqlalchemy import CheckConstraint, Date, Integer, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, IdMixin, TimestampMixin
@@ -25,6 +25,7 @@ class Meter(IdMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("CHAR_LENGTH(TRIM(reference)) > 0", name="reference_not_blank"),
         CheckConstraint("subscribed_power_va > 0", name="subscribed_power_positive"),
+        CheckConstraint("billing_route BETWEEN 1 AND 8", name="billing_route_range"),
     )
 
     # Correspondance avec la facture E²C (voir backend/docs/FACTURE_E2C.md) :
@@ -48,3 +49,7 @@ class Meter(IdMixin, TimestampMixin, Base):
         enum_type(MeterStatus, "status"), default=MeterStatus.ACTIVE
     )
     installed_at: Mapped[date | None] = mapped_column(Date)
+    # Tournée de facturation (démo vivante, V1) : 1 à 4 = cycle A, 5 à 8 = cycle B, émission le
+    # 3, 10, 17 ou 24 du mois suivant (voir app/modules/bills/periods.py). NULL : sans tournée,
+    # comme avant (cycle A, délai d'émission des réglages).
+    billing_route: Mapped[int | None] = mapped_column(SmallInteger)

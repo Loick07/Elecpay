@@ -27,7 +27,7 @@ from app.modules.bills.errors import BillingError
 from app.modules.bills.models import Bill
 from app.modules.bills.notifications import bill_issued_notification
 from app.modules.bills.periods import BillingSettings, billing_periods, issue_day
-from app.modules.bills.service import generate_bill
+from app.modules.bills.service import generate_bill, meter_schedule
 from app.modules.consumption.models import MeterReading
 from app.modules.households.models import Household
 from app.modules.meters.models import Meter, MeterStatus
@@ -135,8 +135,13 @@ class _DailyTick:
         already_billed = set(
             self.session.scalars(select(Bill.period_start).where(Bill.meter_id == meter.id))
         )  # toutes les factures, annulées comprises : on ne refacture jamais automatiquement
-        for period in billing_periods(first_day, last_day, self.settings.billing_period_months):
-            if period.start in already_billed or issue_day(period, self.settings) > self.today:
+        # Tournée du compteur ; un jour sans passage (PC éteint) est rattrapé au passage suivant :
+        # toute période dont la date d'émission est passée et qui n'a pas de facture est émise.
+        schedule = meter_schedule(meter, self.settings)
+        for period in billing_periods(
+            first_day, last_day, schedule.billing_period_months, schedule.period_offset_months
+        ):
+            if period.start in already_billed or issue_day(period, schedule) > self.today:
                 continue
             try:
                 issued = generate_bill(

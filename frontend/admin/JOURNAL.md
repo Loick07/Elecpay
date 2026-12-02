@@ -3,6 +3,30 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
+## Pause du 02/12/2026 : démo vivante (backend) en cours — REPRENDRE ICI
+
+Plan validé par Loick (DV1 cycles A et B × 4 jours, DV2 ~250 abonnés / ~300 compteurs, DV3 Arnaud
+protégé par une RÉSERVE (P1 : jamais ses 2 factures ouvertes les plus récentes ni la plus récente en
+retard), DV4 « Factures émises ces 60 derniers jours », « Préparer une présentation » = un logement de
+plus seulement s'il manque des factures, verrou MySQL commun des tâches, sauvegarde testée).
+Découpage V1 → V7 : enchaîner V1 à V6 (une branche, une PR, CI verte chacune), arrêt avant V7 avec
+rapport (chiffres de la répétition sur la base de dev, « Préparer » lancé 2 fois, actions de Loick).
+Test exigé : 6 mois simulés → Arnaud toujours ≥ 2 factures à payer dont 1 en retard, jamais > 6 ouvertes.
+
+- **V1 (tournées)** : code et tests écrits, branche `v1-tournees` poussée, PAS encore de PR ni de
+  `main`. Fait : `periods.py` (`BillingSchedule`, `schedule_for`, cycle B = décalage d'un mois),
+  `Meter.billing_route` + migration `b7e1c4d2a901`, `generate_bill` / relevé quotidien / import
+  d'historique / simulateur de factures suivent la tournée, `tests/test_billing_routes.py` (19 tests,
+  contre-essai du rattrapage fait), docs SCHEMA et FACTURES. À faire : relancer la suite complète du
+  backend + Ruff, PR, CI, `main`.
+- **V2 (population)** idée retenue : rendre le seeder sensible à la tournée (`DemoMeter.route`), numéros
+  de reçus après le plus grand existant, mot de passe inutilisable pour la population, réutiliser
+  `_Seeder` (`_user`, `_household`, `_members`, `_meter_history`, `_receipts`) ; téléphones
+  `+24206000 2iii` / `+24205000 2iii` ; routes des 16 compteurs existants A1–A4 ; 3e compteur d'Arnaud en
+  B1 (route 5).
+- **V3 (activité)** : `PaymentService(now=…)` et le prestataire simulé acceptent une horloge → test des
+  6 mois par le vrai chemin (initiate + refresh_transaction).
+
 ## État au 02/12/2026 : A11 terminée, back-office terminé (A0 → A11)
 
 - **A11 ✅** (rapport `rapports/A11.md`) : en ligne sur https://elecpay-alpha.vercel.app (projet

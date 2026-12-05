@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 
 import app.db.models  # noqa: F401 — enregistre TOUTES les tables (clés étrangères des insertions)
 from app.core.config import get_settings
+from app.core.task_lock import run_task
 from app.db.base import utcnow
-from app.db.session import get_sessionmaker
+from app.db.session import get_engine, get_sessionmaker
 from app.integrations.payment_providers.factory import get_payment_provider
 from app.modules.payments.models import TransactionStatus
 from app.modules.payments.tracking import pending_transaction_ids, refresh_transaction
@@ -33,7 +34,7 @@ def check_pending(session: Session, provider, now) -> Counter:
     return counts
 
 
-def main() -> int:
+def _run() -> int:
     settings = get_settings()
     with get_sessionmaker()() as session:
         counts = check_pending(session, get_payment_provider(settings), utcnow())
@@ -43,6 +44,11 @@ def main() -> int:
         if counts[status]:
             print(f"  {status.value:<12} {counts[status]:>5}")
     return 0
+
+
+def main() -> int:
+    """Sous le verrou commun des tâches de la démo : en pause pendant une préparation."""
+    return run_task(_run, get_engine())
 
 
 if __name__ == "__main__":

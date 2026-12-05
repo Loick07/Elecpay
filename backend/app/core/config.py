@@ -14,6 +14,7 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from app.core.secret_box import derive_key
+from app.core.validation import normalize_congo_phone
 
 # backend/.env, quel que soit le dossier depuis lequel on lance l'API.
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -55,6 +56,14 @@ class Settings(BaseSettings):
     payment_provider: Literal["simulated"] = "simulated"
     billing_source: Literal["simulated"] = "simulated"
     demo_mode: bool = True
+    # Démo vivante (V3) : activité de paiement simulée chaque jour (scripts.demo_activity),
+    # seulement avec DEMO_MODE=true ; jamais en développement ni dans les tests par défaut.
+    demo_activity: bool = False
+    # Comptes de présentation : le simulateur garde toujours leurs factures les plus récentes
+    # (les 2 plus récentes ouvertes et la plus récente en retard). Par défaut : Arnaud Mavoungou.
+    demo_protected_phones: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["+242060000101"]
+    )
     # Mot de passe commun des comptes de démo créés par `scripts.seed` (M1.1). Vide : le mot de
     # passe PUBLIC « Demo2026! » (développement seulement). Obligatoire en production, choisi sur
     # le serveur, jamais « Demo2026! » (règles : app/simulators/seed_policy.py). Jamais affiché.
@@ -109,7 +118,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["text", "json"] | None = None
 
-    @field_validator("cors_origins", "trusted_proxies", mode="before")
+    @field_validator("cors_origins", "trusted_proxies", "demo_protected_phones", mode="before")
     @classmethod
     def split_comma_list(cls, value: object) -> object:
         if isinstance(value, str):
@@ -163,6 +172,17 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("CORS strict : l'origine '*' est interdite, lister les origines")
         return value
+
+    @field_validator("demo_protected_phones")
+    @classmethod
+    def protected_phones_are_valid(cls, value: list[str]) -> list[str]:
+        return [normalize_congo_phone(phone) for phone in value]
+
+    @model_validator(mode="after")
+    def activity_only_in_demo_mode(self) -> Self:
+        if self.demo_activity and not self.demo_mode:
+            raise ValueError("DEMO_ACTIVITY=true seulement avec DEMO_MODE=true (activité simulée)")
+        return self
 
     @model_validator(mode="after")
     def check_production_safety(self) -> Self:

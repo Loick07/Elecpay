@@ -13,8 +13,9 @@ import sys
 from datetime import UTC, date, datetime
 
 import app.db.models  # noqa: F401 — enregistre TOUTES les tables (clés étrangères des insertions)
+from app.core.task_lock import run_task
 from app.core.timezone import local_date
-from app.db.session import get_sessionmaker
+from app.db.session import get_engine, get_sessionmaker
 from app.modules.notifications.daily_alerts import run_daily_alerts
 
 
@@ -29,7 +30,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
+def _run(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     with get_sessionmaker()() as session:
         counts = run_daily_alerts(session, today=args.today)
@@ -41,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  consommation inhabituelle{counts['high_consumption']:>5}")
     print(f"  notifications créées     {counts['notifications']:>5}")
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Sous le verrou commun des tâches de la démo : en pause pendant une préparation."""
+    return run_task(lambda: _run(argv), get_engine())
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ from app.core.timezone import local_midnight_utc
 from app.modules.audit.models import AuditLog
 from app.modules.bills.models import Bill, BillStatus
 from app.modules.bills.notifications import bill_issued_notification, bill_overdue_notification
-from app.modules.bills.periods import BillingSettings
+from app.modules.bills.periods import BillingSettings, schedule_for
 from app.modules.bills.service import generate_bill
 from app.modules.households.models import Household, HouseholdMember, MemberRole, MemberStatus
 from app.modules.meters.models import Meter
@@ -83,6 +83,7 @@ class _Seeder:
         self.first_day = history_start(today, settings.billing_period_months)
         self.report = SeedReport(self.first_day, today - timedelta(days=1))
         self.users: dict[str, User] = {}
+        self._password_hash: str | None = None  # Argon2 une seule fois (même mot de passe)
         self.successes: list[tuple[SimulatedAttempt, PaymentTransaction]] = []
         self.notifications: list[dict[str, Any]] = []
 
@@ -134,7 +135,7 @@ class _Seeder:
             phone=person.phone,
             full_name=person.full_name,
             email=person.email,
-            password_hash=hash_password(self.password),
+            password_hash=self._hashed_password(),
             role=person.role,
             last_login_at=self.now - timedelta(days=1 + len(self.users) % 9, hours=3),
         )
@@ -143,6 +144,11 @@ class _Seeder:
         self.users[person.key] = user
         self.report.counts["users"] += 1
         self.report.accounts.append((person.role.value, person.full_name, person.phone))
+
+    def _hashed_password(self) -> str:
+        if self._password_hash is None:
+            self._password_hash = hash_password(self.password)
+        return self._password_hash
 
     def _household(self, person: DemoPerson, demo) -> Household:
         household = Household(
@@ -199,6 +205,7 @@ class _Seeder:
             e2c_center=E2C_CENTERS[household.city],
             subscribed_power_va=demo_meter.power_va,
             installed_at=date(2015 + number % 9, 1 + number % 12, 1 + number % 27),
+            billing_route=demo_meter.route,
         )
         self.session.add(meter)
         self.session.flush()
@@ -218,14 +225,16 @@ class _Seeder:
                     anomaly_notification(owner.id, meter.id, meter.reference, reading.read_at)
                 )
 
+        schedule = schedule_for(demo_meter.route, self.settings)  # tournée du compteur
         bills = generate_bills(
             readings,
             self.tariff,
-            period_months=self.settings.billing_period_months,
-            issue_delay_days=self.settings.bill_issue_delay_days,
-            due_delay_days=self.settings.bill_due_delay_days,
+            period_months=schedule.billing_period_months,
+            issue_delay_days=schedule.bill_issue_delay_days,
+            due_delay_days=schedule.bill_due_delay_days,
             as_of=self.today,
             billed_power_va=demo_meter.power_va,
+            period_offset_months=schedule.period_offset_months,
         )
         stories = simulate_payments(
             bills,
@@ -316,9 +325,10 @@ class _Seeder:
             )
 
     def _receipts(self) -> None:
-        """Reçus numérotés dans l'ordre chronologique, par année : EP-2026-000001…"""
+        """Reçus numérotés dans l'ordre chronologique, par année : EP-2026-000001… Ajoutés à une
+        base qui en a déjà (démo vivante), ils continuent après le plus grand numéro de l'année."""
         chronological = sorted(self.successes, key=lambda item: item[0].confirmed_at)
-        per_year: Counter = Counter()
+        per_year: Counter = Counter(self._last_receipt_numbers())
         rows = []
         for attempt, transaction in chronological:
             confirmed = attempt.confirmed_at
@@ -346,6 +356,13 @@ class _Seeder:
                     read=True,
                 )
             )
+
+    def _last_receipt_numbers(self) -> dict[int, int]:
+        last: dict[int, int] = {}
+        for number in self.session.scalars(select(Receipt.number)):
+            _, year, sequence = number.split("-")
+            last[int(year)] = max(last.get(int(year), 0), int(sequence))
+        return last
 
     def _announcement(self) -> None:
         for person in CLIENTS:

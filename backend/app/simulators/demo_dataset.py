@@ -23,6 +23,7 @@ class DemoMeter:
     power_va: int
     customer_number: str  # N° Client (fictif)
     contract_number: str  # N° Police (fictif)
+    route: int | None = None  # tournée de facturation (1 à 8) ; None : sans tournée
 
 
 @dataclass(frozen=True)

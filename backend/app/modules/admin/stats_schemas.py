@@ -60,13 +60,13 @@ class StatusCount(BaseModel):
     percent: float
 
 
-class LatestBills(BaseModel):
-    """« Factures d'octobre par statut » : la dernière période facturée."""
+class RecentBills(BaseModel):
+    """« Factures émises ces 60 derniers jours, par statut » (démo vivante, V5) : avec les
+    tournées, les factures sont émises toute l'année, plus une seule « dernière période »."""
 
-    period_start: date | None
-    period_label: str | None = Field(examples=["Sept.-Oct. 2026"])
+    days: int = Field(examples=[60])
+    since: date = Field(description="Premier jour compté (heure de Brazzaville), inclus.")
     issued: int
-    issued_on: date | None
     by_status: list[StatusCount]
 
 
@@ -103,6 +103,6 @@ class AdminStats(BaseModel):
     failure_rate_7_days: FailureRate
     pending_transactions: PendingTransactions
     collections_30_days: Collections30Days
-    latest_bills: LatestBills
+    recent_bills: RecentBills
     watchlist: list[WatchItem]
     team_activity: list[TeamActivity]

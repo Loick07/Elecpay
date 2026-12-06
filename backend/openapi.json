@@ -919,9 +919,6 @@
             "title": "Generated At",
             "type": "string"
           },
-          "latest_bills": {
-            "$ref": "#/components/schemas/LatestBills"
-          },
           "month_label": {
             "examples": [
               "Novembre 2026"
@@ -931,6 +928,9 @@
           },
           "pending_transactions": {
             "$ref": "#/components/schemas/PendingTransactions"
+          },
+          "recent_bills": {
+            "$ref": "#/components/schemas/RecentBills"
           },
           "team_activity": {
             "items": {
@@ -959,7 +959,7 @@
           "failure_rate_7_days",
           "pending_transactions",
           "collections_30_days",
-          "latest_bills",
+          "recent_bills",
           "watchlist",
           "team_activity"
         ],
@@ -5114,69 +5114,6 @@
         "title": "LastMonth",
         "type": "object"
       },
-      "LatestBills": {
-        "description": "« Factures d'octobre par statut » : la dernière période facturée.",
-        "properties": {
-          "by_status": {
-            "items": {
-              "$ref": "#/components/schemas/StatusCount"
-            },
-            "title": "By Status",
-            "type": "array"
-          },
-          "issued": {
-            "title": "Issued",
-            "type": "integer"
-          },
-          "issued_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Issued On"
-          },
-          "period_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "examples": [
-              "Sept.-Oct. 2026"
-            ],
-            "title": "Period Label"
-          },
-          "period_start": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Period Start"
-          }
-        },
-        "required": [
-          "period_start",
-          "period_label",
-          "issued",
-          "issued_on",
-          "by_status"
-        ],
-        "title": "LatestBills",
-        "type": "object"
-      },
       "LoginRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7175,6 +7112,43 @@
           "message"
         ],
         "title": "ReceiptVerification",
+        "type": "object"
+      },
+      "RecentBills": {
+        "description": "« Factures émises ces 60 derniers jours, par statut » (démo vivante, V5) : avec les\ntournées, les factures sont émises toute l'année, plus une seule « dernière période ».",
+        "properties": {
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/StatusCount"
+            },
+            "title": "By Status",
+            "type": "array"
+          },
+          "days": {
+            "examples": [
+              60
+            ],
+            "title": "Days",
+            "type": "integer"
+          },
+          "issued": {
+            "title": "Issued",
+            "type": "integer"
+          },
+          "since": {
+            "description": "Premier jour compté (heure de Brazzaville), inclus.",
+            "format": "date",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "since",
+          "issued",
+          "by_status"
+        ],
+        "title": "RecentBills",
         "type": "object"
       },
       "RecheckResult": {

@@ -2038,13 +2038,13 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
-            latest_bills: components["schemas"]["LatestBills"];
             /**
              * Month Label
              * @example Novembre 2026
              */
             month_label: string;
             pending_transactions: components["schemas"]["PendingTransactions"];
+            recent_bills: components["schemas"]["RecentBills"];
             /** Team Activity */
             team_activity: components["schemas"]["TeamActivity"][];
             unpaid_bills: components["schemas"]["UnpaidBills"];
@@ -3826,25 +3826,6 @@ export interface components {
              */
             start: string;
         };
-        /**
-         * LatestBills
-         * @description « Factures d'octobre par statut » : la dernière période facturée.
-         */
-        LatestBills: {
-            /** By Status */
-            by_status: components["schemas"]["StatusCount"][];
-            /** Issued */
-            issued: number;
-            /** Issued On */
-            issued_on: string | null;
-            /**
-             * Period Label
-             * @example Sept.-Oct. 2026
-             */
-            period_label: string | null;
-            /** Period Start */
-            period_start: string | null;
-        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -4764,6 +4745,28 @@ export interface components {
              * @default true
              */
             valid: boolean;
+        };
+        /**
+         * RecentBills
+         * @description « Factures émises ces 60 derniers jours, par statut » (démo vivante, V5) : avec les
+         *     tournées, les factures sont émises toute l'année, plus une seule « dernière période ».
+         */
+        RecentBills: {
+            /** By Status */
+            by_status: components["schemas"]["StatusCount"][];
+            /**
+             * Days
+             * @example 60
+             */
+            days: number;
+            /** Issued */
+            issued: number;
+            /**
+             * Since
+             * Format: date
+             * @description Premier jour compté (heure de Brazzaville), inclus.
+             */
+            since: string;
         };
         /** RecheckResult */
         RecheckResult: {

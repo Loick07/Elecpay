@@ -33,8 +33,8 @@ from app.modules.admin.stats_schemas import (
     Collections30Days,
     DailyCollection,
     FailureRate,
-    LatestBills,
     PendingTransactions,
+    RecentBills,
     StatusCount,
     TeamActivity,
     UnpaidBills,
@@ -42,7 +42,7 @@ from app.modules.admin.stats_schemas import (
 )
 from app.modules.audit.models import AuditLog
 from app.modules.bills.models import Bill, BillStatus
-from app.modules.bills.queries import bill_period_label, displayed_status, is_overdue
+from app.modules.bills.queries import displayed_status, is_overdue
 from app.modules.consumption.models import MeterReading
 from app.modules.emails.models import EmailStatus, OutboxEmail
 from app.modules.meters.models import Meter, MeterStatus
@@ -56,6 +56,7 @@ MONTHS = (
     "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
 )  # fmt: skip
 STUCK_AFTER = timedelta(minutes=10)
+RECENT_BILLS_DAYS = 60  # « Factures émises ces 60 derniers jours » (V5)
 REPEATED_FAILURES = 2
 LONG_OVERDUE_DAYS = 30
 TEAM = (UserRole.SUPPORT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
@@ -89,7 +90,7 @@ class AdminStatsService:
             failure_rate_7_days=self._failure_rate(now),
             pending_transactions=self._pending(now),
             collections_30_days=self._collections(today),
-            latest_bills=self._latest_bills(now, today),
+            recent_bills=self._recent_bills(now, today),
             watchlist=self._watchlist(now, today),
             team_activity=self._team_activity(),
         )
@@ -197,16 +198,10 @@ class AdminStatsService:
             days=days,
         )
 
-    def _latest_bills(self, now: datetime, today: date) -> LatestBills:
-        period_start = self.session.scalar(
-            select(func.max(Bill.period_start)).where(Bill.issued_at <= now)
-        )
-        if period_start is None:
-            return LatestBills(
-                period_start=None, period_label=None, issued=0, issued_on=None, by_status=[]
-            )
+    def _recent_bills(self, now: datetime, today: date) -> RecentBills:
+        since = today - timedelta(days=RECENT_BILLS_DAYS - 1)
         bills = self.session.scalars(
-            select(Bill).where(Bill.period_start == period_start, Bill.issued_at <= now)
+            select(Bill).where(Bill.issued_at >= local_midnight_utc(since), Bill.issued_at <= now)
         ).all()
         counts = Counter(displayed_status(bill, today) for bill in bills)
         order = (
@@ -216,19 +211,20 @@ class AdminStatsService:
             BillStatus.OVERDUE,
             BillStatus.CANCELLED,
         )
-        return LatestBills(
-            period_start=period_start,
-            period_label=bill_period_label(bills[0].period_start, bills[0].period_end),
+        return RecentBills(
+            days=RECENT_BILLS_DAYS,
+            since=since,
             issued=len(bills),
-            issued_on=min(local_date(bill.issued_at) for bill in bills),
             by_status=[
                 StatusCount(
                     status=status,
                     count=counts[status],
-                    percent=round(counts[status] * 100 / len(bills), 1),
+                    percent=round(counts[status] * 100 / len(bills), 1) if bills else 0.0,
                 )
                 for status in order
-            ],
+            ]
+            if bills
+            else [],
         )
 
     # --- À surveiller ------------------------------------------------------------------------

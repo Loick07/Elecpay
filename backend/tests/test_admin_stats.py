@@ -106,11 +106,10 @@ def test_an_empty_platform(client, auth_headers, staff):
         "change_percent": None,
     }
     assert body["failure_rate_7_days"]["rate_percent"] is None
-    assert body["latest_bills"] == {
-        "period_start": None,
-        "period_label": None,
+    assert body["recent_bills"] == {
+        "days": 60,
+        "since": "2026-09-14",
         "issued": 0,
-        "issued_on": None,
         "by_status": [],
     }
     assert (body["watchlist"], body["team_activity"]) == ([], [])
@@ -185,33 +184,30 @@ def test_collections_day_by_day_over_thirty_days(client, auth_headers, db_sessio
     assert (series["total"], series["payments"]) == (70_384, 3)
 
 
-def test_latest_billing_period_by_status(client, auth_headers, db_session, staff):
+def test_bills_issued_in_the_last_60_days_by_status(client, auth_headers, db_session, staff):
+    """Démo vivante (V5) : avec les tournées, les factures sortent toute l'année ; le tableau
+    de bord compte celles émises ces 60 derniers jours, quelle que soit leur période."""
     september = {"period_start": date(2026, 9, 1), "period_end": date(2026, 10, 31)}
-    issued = {"issued_at": datetime(2026, 11, 3, 7, tzinfo=UTC)}
-    bill(db_session, status=BillStatus.PAID, paid_at=at(11, 5), **september, **issued)
-    bill(db_session, status=BillStatus.PAID, paid_at=at(11, 6), **september, **issued)
-    bill(db_session, due=date(2026, 11, 18), **september, **issued)
+    october = {"period_start": date(2026, 10, 1), "period_end": date(2026, 11, 30)}
+    summer = {"period_start": date(2026, 7, 1), "period_end": date(2026, 8, 31)}
+    on_nov_3 = {"issued_at": datetime(2026, 11, 3, 7, tzinfo=UTC)}
+    bill(db_session, status=BillStatus.PAID, paid_at=at(11, 5), **september, **on_nov_3)
+    bill(db_session, status=BillStatus.PAID, paid_at=at(11, 6), **september, **on_nov_3)
+    bill(db_session, due=date(2026, 11, 18), **september, **on_nov_3)
     bill(
-        db_session,
-        due=date(2026, 11, 18),
-        status=BillStatus.PAID,
-        paid_at=at(11, 7),
-        **september,
-        **issued,
+        db_session, due=date(2026, 9, 29), **summer, issued_at=datetime(2026, 9, 14, 7, tzinfo=UTC)
     )
-    bill(db_session)  # juillet-août : période précédente
-    latest = stats(client, auth_headers, staff)["latest_bills"]
-    assert (latest["period_label"], latest["issued"], latest["issued_on"]) == (
-        "Sept.-Oct. 2026",
-        4,
-        "2026-11-03",
-    )
-    counts = {row["status"]: (row["count"], row["percent"]) for row in latest["by_status"]}
+    # Hors de la fenêtre : émise il y a plus de 60 jours, ou pas encore émise.
+    bill(db_session, **september, issued_at=datetime(2026, 9, 13, 7, tzinfo=UTC))
+    bill(db_session, **october, issued_at=NOW + timedelta(hours=1))
+    recent = stats(client, auth_headers, staff)["recent_bills"]
+    assert (recent["days"], recent["since"], recent["issued"]) == (60, "2026-09-14", 4)
+    counts = {row["status"]: (row["count"], row["percent"]) for row in recent["by_status"]}
     assert counts == {
-        "paid": (3, 75.0),
+        "paid": (2, 50.0),
         "unpaid": (1, 25.0),
         "pending_payment": (0, 0.0),
-        "overdue": (0, 0.0),
+        "overdue": (1, 25.0),  # échéance passée : affichée en retard
         "cancelled": (0, 0.0),
     }
 

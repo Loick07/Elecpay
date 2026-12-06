@@ -35,11 +35,10 @@ export const STATS: components["schemas"]["AdminStats"] = {
     payments: days.reduce((sum, day) => sum + day.payments, 0),
     days,
   },
-  latest_bills: {
-    period_start: "2026-09-01",
-    period_label: "Sept.-Oct. 2026",
+  recent_bills: {
+    days: 60,
     issued: 1380,
-    issued_on: "2026-11-03",
+    since: "2026-10-02",
     by_status: [
       { status: "paid", count: 1163, percent: 84.3 },
       { status: "unpaid", count: 177, percent: 12.8 },

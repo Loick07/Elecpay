@@ -152,6 +152,15 @@ describe("tableau de bord (A1)", () => {
     expect(plain(statuses.getAttribute("aria-label"))).toBe(
       "1 380 factures : 1 163 payée, 177 à payer, 37 en retard, 3 annulée",
     );
+    // Démo vivante (V5) : les factures émises ces 60 derniers jours, toutes tournées confondues.
+    expect(
+      screen.getByRole("heading", { name: "Factures émises ces 60 derniers jours, par statut" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /factures bimestrielles émises depuis le .* 2026, toutes tournées confondues/,
+      ),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: /En retard/ })).toHaveAttribute(
       "href",
       "/factures?status=overdue",

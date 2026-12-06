@@ -313,8 +313,10 @@ function Content({ stats }: { stats: Stats }) {
   );
 }
 
+// « Factures émises ces 60 derniers jours » (démo vivante, V5) : avec les tournées de facturation,
+// des factures sortent chaque semaine ; il n'y a plus une seule « dernière période ».
 function BillsByStatus({ stats }: { stats: Stats }) {
-  const latest = stats.latest_bills;
+  const latest = stats.recent_bills;
   const shown = latest.by_status.filter((line) => line.count > 0);
   const summary = `${formatDecimal(latest.issued, 0)} factures : ${shown
     .map((line) => `${formatDecimal(line.count, 0)} ${billStatus(line.status).label.toLowerCase()}`)
@@ -325,11 +327,12 @@ function BillsByStatus({ stats }: { stats: Stats }) {
       className="bg-surface-1 border-line flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-md border p-[18px]"
     >
       <h2 id="statuts-titre" className="text-ink text-[15px] leading-[22px] font-semibold">
-        Factures {latest.period_label ? `de ${latest.period_label}` : "de la dernière période"} par
-        statut
+        Factures émises ces {latest.days} derniers jours, par statut
       </h2>
       {latest.issued === 0 ? (
-        <p className="text-ink-muted text-[13px]">Aucune facture émise pour cette période.</p>
+        <p className="text-ink-muted text-[13px]">
+          Aucune facture émise ces {latest.days} derniers jours.
+        </p>
       ) : (
         <>
           <div
@@ -367,12 +370,10 @@ function BillsByStatus({ stats }: { stats: Stats }) {
           </ul>
         </>
       )}
-      {latest.issued_on ? (
-        <span className="text-ink-muted mt-auto text-xs leading-4">
-          {formatDecimal(latest.issued, 0)} factures bimestrielles émises le{" "}
-          {formatCalendarDate(calendarDate(latest.issued_on))}
-        </span>
-      ) : null}
+      <span className="text-ink-muted mt-auto text-xs leading-4">
+        {formatDecimal(latest.issued, 0)} factures bimestrielles émises depuis le{" "}
+        {formatCalendarDate(calendarDate(latest.since))}, toutes tournées confondues
+      </span>
     </section>
   );
 }

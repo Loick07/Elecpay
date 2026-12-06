@@ -35,16 +35,12 @@ sur les tournées A1 à A4, comme prévu.
 **Correction faite avec ton accord** (pull request n° 13 ; détails plus bas, section « Correction des
 anomalies ») :
 - **Seulement pour les relevés futurs** produits par le relevé quotidien, la probabilité passe à
-  **0,0005 par jour** (environ une anomalie tous les 5 à 6 ans par compteur). Le réglage serait
+  **0,0005 par jour** (environ une anomalie tous les 5 à 6 ans par compteur). Le réglage est
   propre au relevé quotidien : l'historique, le jeu de démo et leurs tests ne bougent pas.
 - **Les relevés existants ne sont pas touchés**, comme tu le demandes. Les 21 anomalies actuelles
   sortent de la fenêtre de 30 jours d'ici un mois.
-- **Après un mois, la pastille montrerait environ 4 à 5 anomalies**, assez pour montrer « Demander un
+- **Après un mois, la pastille montrera environ 4 à 5 anomalies**, assez pour montrer « Demander un
   relevé de contrôle » et « Classer sans suite » pendant une présentation.
-- Tests prévus :
-  - sur 317 compteurs et 30 jours simulés, entre 2 et 10 anomalies ;
-  - les relevés existants sont identiques avant et après ;
-  - contre-essai.
 
 Une autre solution, rejetée : faire « traiter » les anomalies par un membre simulé de l'équipe. Cela
 modifierait le statut de relevés existants, ce que tu ne veux pas.
@@ -70,8 +66,7 @@ modifierait le statut de relevés existants, ce que tu ne veux pas.
 
 ## Ce qui reste
 
-- **Ta décision sur les anomalies** : « Accord anomalies » pour la correction proposée, ou la garder
-  telle quelle.
+- **Relancer la démo après le `git pull`** pour la correction des anomalies (voir plus bas).
 - Essai NVDA complet (points 2 à 7), toujours à faire plus tard.
 - Avant de vendre : offre Pro de Vercel, domaine personnalisé, double authentification obligatoire
   aussi pour le support.

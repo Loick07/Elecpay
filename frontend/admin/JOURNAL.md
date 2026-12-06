@@ -6,8 +6,11 @@ Mis à jour et commité avec chaque sauvegarde.
 ## État au 06/12/2026 (soir) : démo vivante V7 terminée, en ligne
 
 - V7 appliquée par Loick (rapport `backend/rapports/demo-vivante-V7.md`). Accents de PowerShell corrigés.
-- **En attente** : accord de Loick sur la correction des anomalies (probabilité 0,0005 / jour pour les
-  relevés FUTURS du relevé quotidien seulement, relevés existants intacts, tests prévus).
+- Anomalies corrigées avec l'accord de Loick (PR n° 13) : `DAILY_ANOMALY_PROBABILITY = 0.0005` dans
+  `app/simulators/daily.py`, relevés FUTURS du relevé quotidien seulement, existants intacts ; mesuré
+  5,4 par mois sur 320 compteurs (`tests/test_daily_anomalies.py`, contre-essais faits). Loick relance
+  la démo après le `git pull`.
+- Leçon : un seul mois de 30 jours varie beaucoup (2 à 12 anomalies) ; mesurer une moyenne sur 8 mois.
 - Ne rien commencer d'autre sans une demande de Loick.
 
 ## État au 06/12/2026 : démo vivante V1 → V6 terminée, en attente de Loick pour V7

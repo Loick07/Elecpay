@@ -18,7 +18,13 @@ import pytest
 from app.core.config import BACKEND_DIR
 
 DEPLOY = BACKEND_DIR / "deploy"
-DEMO_SCRIPTS = ("demarrer-demo.ps1", "arreter-demo.ps1", "fenetre-demo.ps1", "creer-raccourcis.ps1")
+DEMO_SCRIPTS = (
+    "demarrer-demo.ps1",
+    "arreter-demo.ps1",
+    "fenetre-demo.ps1",
+    "creer-raccourcis.ps1",
+    "preparer-presentation.ps1",
+)
 ALL_SCRIPTS = sorted(path.name for path in DEPLOY.glob("*.ps1"))
 BOM = b"\xef\xbb\xbf"
 TYPOGRAPHIC_QUOTES = "‘’“”"
@@ -96,6 +102,14 @@ def test_the_shortcuts_go_to_the_desktop_by_default():
     assert "GetFolderPath('Desktop')" in code
     assert "ElecPay — Démarrer la démo" in code
     assert "ElecPay — Arrêter la démo" in code
+    assert "ElecPay — Préparer une présentation" in code  # démo vivante (V6)
+    assert "preparer-presentation.ps1" in code
+
+
+def test_preparing_a_presentation_goes_through_the_public_script():
+    code = "\n".join(code_lines("preparer-presentation.ps1"))
+    assert "-Step presentation" in code  # garde-fous de public.ps1 (base elecpay_public seulement)
+    assert "-Pause" in code or "$Pause" in code
 
 
 def find_powershell() -> str | None:

@@ -11,6 +11,8 @@
 #   .\deploy\public.ps1 -Step verifier     # santé de l'API, en local puis par ngrok
 #   .\deploy\public.ps1 -Step secret-relais  # back-office sur Vercel (A11) : secret du relais signé,
 #                                            # tiré une fois, copié dans le presse-papiers
+#   .\deploy\public.ps1 -Step demo-vivante   # une fois : tournées, ~250 abonnés de fond, activité
+#   .\deploy\public.ps1 -Step presentation   # avant chaque présentation (raccourci du Bureau)
 #
 # Sécurité :
 # - une seule base touchée, `elecpay_public` (nom écrit EN DUR), avec son propre utilisateur
@@ -19,7 +21,7 @@
 # - l'API n'écoute que 127.0.0.1 : seul ngrok (lancé à part, par Loick) l'expose.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('preparer', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier', 'secret-relais')]
+    [ValidateSet('preparer', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier', 'secret-relais', 'demo-vivante', 'presentation')]
     [string]$Step,
     # Fichier de configuration (par défaut deploy\ngrok.env ; autre chemin : tests du garde-fou).
     [string]$EnvFile,
@@ -176,12 +178,15 @@ FLUSH PRIVILEGES;
     }
     'taches' {
         $null = Use-PublicConfig
-        Write-Host 'Tâches planifiées : chaque minute (paiements, e-mails, annonces) ; chaque jour dès 6 h'
-        Write-Host '(relevés simulés puis alertes). Ctrl+C pour arrêter.'
+        Write-Host 'Tâches planifiées : chaque minute (activité simulée, paiements, e-mails, annonces) ;'
+        Write-Host 'chaque jour dès 6 h (relevés simulés et factures des tournées, puis alertes).'
+        Write-Host 'Ctrl+C pour arrêter. Chaque tâche saute son tour pendant une préparation (verrou commun).'
         $lastDaily = $null
         while ($true) {
             $ErrorActionPreference = 'Continue' # une tâche en échec n'arrête pas les autres
-            foreach ($task in 'check_pending_payments', 'send_emails', 'send_announcements') {
+            # L'activité simulée (démo vivante) d'abord : ses paiements sont confirmés juste après
+            # par check_pending_payments (prestataire simulé, apply_provider_update).
+            foreach ($task in 'demo_activity', 'check_pending_payments', 'send_emails', 'send_announcements') {
                 Push-Location $backend
                 & $python -m "scripts.$task" | Out-Null
                 if ($LASTEXITCODE -ne 0) { Write-Host "$(Get-Date -Format HH:mm) $task : échec (code $LASTEXITCODE)" }
@@ -261,6 +266,29 @@ FLUSH PRIVILEGES;
             Write-Host 'Ensuite, copiez n''importe quel autre texte pour le retirer du presse-papiers.'
         }
         Write-Host 'Relancez la démo publique (Arrêter puis Démarrer) pour que l''API le prenne en compte.'
+    }
+    'demo-vivante' {
+        # Démo vivante (V6) : l'activité simulée doit être permise (DEMO_ACTIVITY=true, pas un
+        # secret) ; ajoutée à la configuration si elle manque, sans rien afficher d'autre.
+        $values = Read-EnvFile $EnvFile
+        Assert-PublicConfig $values
+        if ($values['DEMO_ACTIVITY'] -cne 'true') {
+            $lines = foreach ($line in Get-Content -Encoding UTF8 $EnvFile) {
+                if ($line -notmatch '^\s*DEMO_ACTIVITY\s*=') { $line }
+            }
+            $lines = @($lines) + 'DEMO_ACTIVITY=true'
+            [IO.File]::WriteAllLines($EnvFile, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
+            Write-Host 'Activité simulée permise (DEMO_ACTIVITY=true ajouté à deploy\ngrok.env).'
+        }
+        $null = Use-PublicConfig
+        # Tournées, population de fond, 3e compteur d'Arnaud : une fois, idempotent, sans reset_db.
+        Invoke-Backend @('-m', 'scripts.install_living_demo')
+        Write-Host 'Relancez la démo (Arrêter puis Démarrer) pour que les tâches lancent l''activité.'
+    }
+    'presentation' {
+        $null = Use-PublicConfig
+        # Arnaud : au moins 2 factures à payer dont 1 en retard (rien créé s'il les a déjà).
+        Invoke-Backend @('-m', 'scripts.prepare_presentation')
     }
     'verifier' {
         $local = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/v1/health' -TimeoutSec 5

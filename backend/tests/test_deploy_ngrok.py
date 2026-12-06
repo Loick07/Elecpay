@@ -238,3 +238,86 @@ def test_the_script_never_prints_the_relay_secret():
         if "$secret" in line and ("Write-Host" in line or "Write-Output" in line)
     ]
     assert shown == []
+
+
+# --- Démo vivante (V6) : étapes demo-vivante et presentation, activité, sauvegarde --------------
+
+
+def public_code() -> str:
+    text = (DEPLOY / "public.ps1").read_text(encoding="utf-8-sig")
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+
+
+def step_block(step: str) -> str:
+    code = public_code()
+    start = code.index(f"    '{step}' {{")
+    end = code.index("\n    '", start + 1)
+    return code[start:end]
+
+
+def test_the_example_allows_the_living_demo():
+    values = read_env(DEPLOY / "ngrok.env.example")
+    assert values["DEMO_ACTIVITY"] == "true"
+    assert values["DEMO_PROTECTED_PHONES"] == "+242060000101"
+    settings = Settings(
+        _env_file=None, **{key.lower(): value for key, value in filled_example().items()}
+    )
+    assert settings.demo_activity
+    assert settings.demo_protected_phones == ["+242060000101"]
+
+
+def test_living_demo_and_presentation_steps():
+    living = step_block("demo-vivante")
+    assert "Assert-PublicConfig" in living  # base elecpay_public seulement
+    assert "scripts.install_living_demo" in living
+    assert "DEMO_ACTIVITY=true" in living
+    assert "reset_db" not in public_code()
+    presentation = step_block("presentation")
+    assert "Use-PublicConfig" in presentation
+    assert "scripts.prepare_presentation" in presentation
+
+
+def test_the_tasks_run_the_simulated_activity_every_minute():
+    tasks = step_block("taches")
+    assert "'demo_activity', 'check_pending_payments'" in tasks  # l'activité, puis sa confirmation
+
+
+@needs_powershell
+def test_living_demo_step_allows_the_activity_without_showing_anything(tmp_path):
+    values = {k: v for k, v in filled_example().items() if k != "DEMO_ACTIVITY"}
+    env_file = write_env(tmp_path, values)
+    result = run_step(tmp_path, "demo-vivante")
+    # La base de test elecpay_public n'existe pas ici : la commande Python échoue ensuite, mais
+    # l'activité a bien été permise, et aucun secret n'a été affiché.
+    assert read_env(env_file)["DEMO_ACTIVITY"] == "true"
+    for key in SECRET_KEYS:
+        assert values[key] not in result.stdout + result.stderr
+
+
+@needs_powershell
+def test_living_demo_step_refuses_another_database(tmp_path):
+    values = {
+        **filled_example(),
+        "DATABASE_URL": PUBLIC_DB.replace("/elecpay_public?", "/elecpay?"),
+    }
+    env_file = write_env(tmp_path, values)
+    before = env_file.read_text(encoding="utf-8")
+    result = run_step(tmp_path, "demo-vivante")
+    assert result.returncode != 0
+    assert "Refus" in result.stdout + result.stderr
+    assert env_file.read_text(encoding="utf-8") == before
+
+
+def test_the_backup_goes_to_an_ignored_folder_and_is_never_shown():
+    """Exigence de Loick : la sauvegarde est écrite dans un dossier ignoré par git
+    (deploy/sauvegardes, testé plus haut avec git check-ignore), jamais affichée."""
+    code = public_code()
+    assert "$backups = Join-Path $deploy 'sauvegardes'" in code
+    backup = step_block("sauvegarde")
+    assert "--result-file=" in backup  # mysqldump écrit dans un fichier, pas à l'écran
+    assert "Join-Path $backups $name" in backup
+    shown = [line.strip() for line in backup.splitlines() if "Write-Host" in line]
+    assert shown == ['Write-Host "Sauvegarde : $(Join-Path $backups $name)"']  # le chemin seulement
+    for leak in ("Get-Content", "Write-Output", "cat ", "type "):
+        assert leak not in backup, leak
+    assert "Select-Object -Skip 14" in backup  # 14 sauvegardes gardées

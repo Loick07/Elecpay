@@ -324,3 +324,42 @@ Une seule fois, depuis `backend/` :
 
 Changer le secret : retirer la ligne `PROXY_SECRET=…` de `deploy\ngrok.env` (sans l'afficher),
 relancer l'étape, recoller dans Vercel, redéployer le back-office et relancer la démo.
+
+### 7.8 Démo vivante et « Préparer une présentation »
+
+**Ce que c'est.** La démo publique « vit » : des factures sortent chaque semaine et des clients paient
+chaque jour.
+- **Tournées de facturation** : 8 tournées (2 cycles × émission le 3, 10, 17 ou 24 du mois),
+  détaillées dans `FACTURES.md`. Une tournée manquée parce que le PC était éteint est émise au
+  passage suivant, avec sa date prévue.
+- **Population de fond** : ~250 abonnés fictifs et ~300 compteurs.
+- **Activité de paiement simulée** : `scripts.demo_activity`, chaque minute dans les tâches. Elle
+  passe toujours par le prestataire simulé, puis `check_pending_payments` et
+  `apply_provider_update`.
+- **Compte de présentation, Arnaud Mavoungou** (`DEMO_PROTECTED_PHONES`) : le simulateur ne touche
+  jamais à ses 2 factures ouvertes les plus récentes, ni à sa plus récente en retard.
+
+**Une fois, sans `reset_db`**, depuis `backend/`, la démo lancée :
+
+1. `.\deploy\public.ps1 -Step sauvegarde` : le filet de sécurité. Il crée une copie dans
+   `deploy\sauvegardes` (dossier ignoré par git, jamais affiché).
+2. `.\deploy\public.ps1 -Step demo-vivante`. Cette étape :
+   - permet l'activité (`DEMO_ACTIVITY=true`) ;
+   - répartit les compteurs existants sur les tournées A1 à A4 ;
+   - ajoute la population de fond et le 3e compteur d'Arnaud.
+
+   Elle ne supprime ni ne modifie aucune facture, et relancée, elle ne refait rien. Les tâches de la
+   démo sont en pause pendant l'installation (verrou MySQL commun). Si elles écrivent depuis plus de
+   2 minutes, l'étape refuse sans rien toucher.
+3. « Arrêter la démo » puis « Démarrer la démo », pour que les tâches lancent l'activité.
+
+**Avant chaque présentation** : raccourci **« ElecPay — Préparer une présentation »**
+(`preparer-presentation.ps1`, créé par `creer-raccourcis.ps1`), ou
+`.\deploy\public.ps1 -Step presentation`.
+- Arnaud a alors au moins 2 factures à payer, dont 1 en retard.
+- Sinon, un nouveau logement est créé dans le foyer « Logements en location ». Il reçoit exactement
+  2 factures émises par `generate_bill` à leurs dates prévues : une en retard, une à payer.
+- L'outil est relançable sans limite : il ne crée rien si tout est déjà prêt.
+
+**Retour en arrière** : `.\deploy\public.ps1 -Step restaurer -Fichier deploy\sauvegardes\<fichier>.sql`
+(section 7.4).

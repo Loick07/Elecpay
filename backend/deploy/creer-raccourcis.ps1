@@ -1,6 +1,7 @@
-﻿# Crée deux raccourcis sur le Bureau (à lancer UNE fois, par Loick ; docs/DEPLOIEMENT.md, 7.6) :
+﻿# Crée trois raccourcis sur le Bureau (à lancer UNE fois, par Loick ; docs/DEPLOIEMENT.md, 7.6) :
 #   « ElecPay — Démarrer la démo »  -> demarrer-demo.ps1
 #   « ElecPay — Arrêter la démo »   -> arreter-demo.ps1
+#   « ElecPay — Préparer une présentation » -> preparer-presentation.ps1 (démo vivante, 7.8)
 # Depuis backend/ :
 #   .\deploy\creer-raccourcis.ps1
 # Un double-clic ouvre une fenêtre qui montre chaque étape, puis le résumé ✅ ou ❌ ; elle attend
@@ -21,7 +22,9 @@ $shortcuts = @(
     @{ Name = 'ElecPay — Démarrer la démo'; Script = 'demarrer-demo.ps1'
        Text = 'Lance la démo publique ElecPay (Docker, API, tâches, ngrok) et la vérifie.' },
     @{ Name = 'ElecPay — Arrêter la démo'; Script = 'arreter-demo.ps1'
-       Text = 'Arrête la démo publique ElecPay et rétablit la mise en veille normale.' }
+       Text = 'Arrête la démo publique ElecPay et rétablit la mise en veille normale.' },
+    @{ Name = 'ElecPay — Préparer une présentation'; Script = 'preparer-presentation.ps1'
+       Text = 'Avant une présentation : Arnaud a au moins 2 factures à payer, dont 1 en retard.' }
 )
 foreach ($item in $shortcuts) {
     $path = Join-Path $Dossier "$($item.Name).lnk"
@@ -34,4 +37,4 @@ foreach ($item in $shortcuts) {
     Write-Host "Raccourci créé : $path"
 }
 Write-Host ''
-Write-Host '✅ Les deux raccourcis sont prêts : double-cliquez dessus.'
+Write-Host '✅ Les trois raccourcis sont prêts : double-cliquez dessus.'

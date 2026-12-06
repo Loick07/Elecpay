@@ -466,5 +466,6 @@ MySQL commun des tâches** (`app/core/task_lock.py`) ; tableau de bord « Factur
 **V7 ✅ le 06/12/2026** (rapport `backend/rapports/demo-vivante-V7.md`) : appliquée par Loick sur `elecpay_public`
 (sauvegarde d'abord, 22 compteurs répartis, 250 abonnés, 301 compteurs, 167 s ; Logement 1 pour Arnaud ; back-office :
 324 factures sur 60 jours). Accents de PowerShell corrigés (`public.ps1` : `PYTHONIOENCODING=utf-8` et sortie
-UTF-8). Anomalies (21 sur 30 jours) : correction PROPOSÉE (0,0005 par jour pour les relevés futurs du relevé
-quotidien), **en attente de l'accord de Loick**.
+UTF-8). Anomalies (21 sur 30 jours) : corrigées avec l'accord de Loick (`DAILY_ANOMALY_PROBABILITY = 0,0005` dans
+`app/simulators/daily.py`, relevés FUTURS du relevé quotidien seulement, existants intacts ; ~5 par mois mesurées
+sur 320 compteurs). **En attente de Loick.**

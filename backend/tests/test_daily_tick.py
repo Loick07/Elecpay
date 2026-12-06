@@ -120,8 +120,8 @@ def test_restarts_from_the_last_valid_index_after_an_anomaly(db_session):
 
 
 def test_anomaly_on_the_new_day_is_notified_but_never_on_a_period_start(db_session, monkeypatch):
-    always_anomalous = replace(PROFILES[ProfileName.FAMILY], anomaly_probability=1.0)
-    monkeypatch.setitem(daily.PROFILES, ProfileName.FAMILY, always_anomalous)
+    # Le relevé quotidien a sa propre probabilité d'anomalie (DAILY_ANOMALY_PROBABILITY) : forcée.
+    monkeypatch.setattr(daily, "DAILY_ANOMALY_PROBABILITY", 1.0)
     owner, meter = setup_meter(db_session)  # dernier relevé : minuit le 31/10
 
     report = tick(db_session, date(2026, 11, 3))  # relevés du 01/11, 02/11 et 03/11

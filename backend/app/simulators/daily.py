@@ -14,7 +14,7 @@ Ne valide pas la transaction (pas de commit) : c'est à l'appelant de le faire.
 """
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Any
 
@@ -36,6 +36,18 @@ from app.modules.notifications.service import insert_notifications
 from app.simulators.demo_dataset import profile_for
 from app.simulators.persistence import anomaly_notification, insert_readings
 from app.simulators.readings import PROFILES, generate_readings
+
+# Index lu en baisse, pour les relevés NOUVEAUX du relevé quotidien (démo vivante, accord de Loick
+# du 06/12/2026) : une chance sur 2 000 par compteur et par jour, environ 4 à 5 anomalies par mois
+# sur ~320 compteurs. L'historique (jeu de démo, population) garde la probabilité de son profil, et
+# les relevés déjà en base ne sont jamais touchés.
+DAILY_ANOMALY_PROBABILITY = 0.0005
+
+
+def daily_profile(meter: Meter):
+    """Profil de consommation du compteur, avec la probabilité d'anomalie du relevé quotidien."""
+    profile = PROFILES[profile_for(meter.reference, meter.subscribed_power_va)]
+    return replace(profile, anomaly_probability=DAILY_ANOMALY_PROBABILITY)
 
 
 @dataclass
@@ -97,7 +109,7 @@ class _DailyTick:
         last_valid = self._last_reading(meter, valid_only=True)
         start_index = last_valid.index_wh if last_valid is not None else last.index_wh
         generated = generate_readings(
-            PROFILES[profile_for(meter.reference, meter.subscribed_power_va)],
+            daily_profile(meter),
             next_day,
             last_day,
             start_index_wh=start_index,

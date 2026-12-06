@@ -32,7 +32,8 @@ sur les tournées A1 à A4, comme prévu.
 - En réalité, une équipe en traiterait la plupart dans la semaine. Ici, personne ne les traite, donc
   la pastille les montre toutes.
 
-**Correction proposée (pas encore faite : elle touche le backend)** :
+**Correction faite avec ton accord** (pull request n° 13 ; détails plus bas, section « Correction des
+anomalies ») :
 - **Seulement pour les relevés futurs** produits par le relevé quotidien, la probabilité passe à
   **0,0005 par jour** (environ une anomalie tous les 5 à 6 ans par compteur). Le réglage serait
   propre au relevé quotidien : l'historique, le jeu de démo et leurs tests ne bougent pas.
@@ -74,3 +75,22 @@ modifierait le statut de relevés existants, ce que tu ne veux pas.
 - Essai NVDA complet (points 2 à 7), toujours à faire plus tard.
 - Avant de vendre : offre Pro de Vercel, domaine personnalisé, double authentification obligatoire
   aussi pour le support.
+
+## Correction des anomalies (faite après ton accord)
+
+- `app/simulators/daily.py` : `DAILY_ANOMALY_PROBABILITY = 0.0005`. Seuls les relevés que le relevé
+  quotidien **ajoute** l'utilisent. L'historique (jeu de démo, population) garde la probabilité de
+  son profil, et **les relevés existants ne sont jamais touchés**.
+- Mesuré sur 320 compteurs et 8 mois : **5,4 anomalies par mois en moyenne**. Un mois varie de 2 à 12,
+  au hasard.
+- Tests : `tests/test_daily_anomalies.py`.
+  - Moyenne entre 3 et 7 par mois.
+  - **Contre-essai** : avec l'ancienne probabilité, la même mesure dépasse 15.
+  - Relevés existants identiques après 39 passages du relevé quotidien.
+  - Le relevé quotidien utilise bien sa propre probabilité.
+- Contre-essai sur le code : sans le réglage, le test des anomalies forcées échoue.
+- `tests/test_daily_tick.py` : le test qui force des anomalies règle maintenant cette probabilité du
+  relevé quotidien. Son intention est la même.
+- **Après ton `git pull`, relance la démo** (« Arrêter » puis « Démarrer ») : les tâches chargent le
+  code au démarrage. La pastille descend ensuite d'elle-même en un mois, à mesure que les anomalies
+  actuelles sortent de la fenêtre de 30 jours.

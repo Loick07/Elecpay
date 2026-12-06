@@ -451,4 +451,16 @@ Production). CORS inchangé (le relais appelle l'API côté serveur). **Relais s
 l'IP de `X-ElecPay-Client-IP` n'est crue qu'avec le bon secret ; `hide_input_in_errors` (aucune valeur saisie
 dans une erreur de configuration). Guide `frontend/admin/docs/VERCEL.md`. Workflow `Backend` : sur une branche,
 seulement par pull request. 2075 tests du backend. **Le back-office (A0 → A11) est terminé.** Reste :
-essai NVDA complet, vérification du chiffre de l'IP au journal en ligne. **En attente de Loick.**
+essai NVDA complet, vérification du chiffre de l'IP au journal en ligne.
+**Démo vivante, V1 → V6 ✅ le 06/12/2026** (backend, accord de Loick) — rapport `backend/rapports/demo-vivante.md`,
+PR n° 5 à 10, CI vertes. **Tournées** (`meters.billing_route` : cycles A / B × émission le 3, 10, 17, 24 ;
+`schedule_for` / `meter_schedule` dans `app/modules/bills/periods.py` et `service.py` ; tournée manquée PC éteint
+= émise au passage suivant avec sa date prévue) ; **population de fond** (`app/simulators/population.py`,
+`scripts.install_living_demo` : 250 abonnés fictifs, 300 compteurs, 3e compteur d'Arnaud en B1) ; **activité
+simulée** (`app/simulators/activity.py`, `scripts.demo_activity`, `DEMO_ACTIVITY`, toujours `PaymentService` +
+prestataire simulé + `apply_provider_update`) ; **réserve d'Arnaud P1** (`DEMO_PROTECTED_PHONES`) ; **« Préparer une
+présentation »** (`app/simulators/presentation.py`, `scripts.prepare_presentation`, raccourci du Bureau) ; **verrou
+MySQL commun des tâches** (`app/core/task_lock.py`) ; tableau de bord « Factures émises ces 60 derniers jours »
+(`recent_bills`). `public.ps1 -Step demo-vivante` / `-Step presentation`, `DEPLOIEMENT.md` 7.8. Répétition sur
+`elecpay_admin_dev` : installation 250 s, ~4 paiements réussis par jour après 3 jours de rattrapage.
+**En attente de Loick pour V7** (application sur `elecpay_public`, ses actions une par une dans le rapport).

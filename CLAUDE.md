@@ -463,4 +463,8 @@ présentation »** (`app/simulators/presentation.py`, `scripts.prepare_presentat
 MySQL commun des tâches** (`app/core/task_lock.py`) ; tableau de bord « Factures émises ces 60 derniers jours »
 (`recent_bills`). `public.ps1 -Step demo-vivante` / `-Step presentation`, `DEPLOIEMENT.md` 7.8. Répétition sur
 `elecpay_admin_dev` : installation 250 s, ~4 paiements réussis par jour après 3 jours de rattrapage.
-**En attente de Loick pour V7** (application sur `elecpay_public`, ses actions une par une dans le rapport).
+**V7 ✅ le 06/12/2026** (rapport `backend/rapports/demo-vivante-V7.md`) : appliquée par Loick sur `elecpay_public`
+(sauvegarde d'abord, 22 compteurs répartis, 250 abonnés, 301 compteurs, 167 s ; Logement 1 pour Arnaud ; back-office :
+324 factures sur 60 jours). Accents de PowerShell corrigés (`public.ps1` : `PYTHONIOENCODING=utf-8` et sortie
+UTF-8). Anomalies (21 sur 30 jours) : correction PROPOSÉE (0,0005 par jour pour les relevés futurs du relevé
+quotidien), **en attente de l'accord de Loick**.

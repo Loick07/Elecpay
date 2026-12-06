@@ -31,6 +31,10 @@ param(
     [switch]$SansPressePapiers
 )
 $ErrorActionPreference = 'Stop'
+# Accents corrects (« démo », « tâches ») : Python écrit en UTF-8, et PowerShell 5.1 lit et
+# affiche en UTF-8 (sinon : « dÚmo », « tÔches », vu par Loick le 06/12/2026).
+$env:PYTHONIOENCODING = 'utf-8'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 $deploy = $PSScriptRoot
 $backend = Split-Path $deploy -Parent

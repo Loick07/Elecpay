@@ -3,6 +3,13 @@
 À relire au début de chaque session, avec `CLAUDE.md` et `frontend/admin/AUTONOMIE.md`.
 Mis à jour et commité avec chaque sauvegarde.
 
+## État au 06/12/2026 (soir) : démo vivante V7 terminée, en ligne
+
+- V7 appliquée par Loick (rapport `backend/rapports/demo-vivante-V7.md`). Accents de PowerShell corrigés.
+- **En attente** : accord de Loick sur la correction des anomalies (probabilité 0,0005 / jour pour les
+  relevés FUTURS du relevé quotidien seulement, relevés existants intacts, tests prévus).
+- Ne rien commencer d'autre sans une demande de Loick.
+
 ## État au 06/12/2026 : démo vivante V1 → V6 terminée, en attente de Loick pour V7
 
 - Rapport `backend/rapports/demo-vivante.md` (PR n° 5 à 10, CI vertes, tout dans `main`).

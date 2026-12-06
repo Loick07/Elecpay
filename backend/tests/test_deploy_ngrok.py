@@ -195,7 +195,7 @@ def test_relay_secret_is_drawn_once_and_never_shown(tmp_path):
     secret = read_env(env_file)["PROXY_SECRET"]
     assert len(secret) >= 32
     assert secret not in first.stdout + first.stderr  # jamais affiché
-    assert "(non affich" in first.stdout  # sortie de PowerShell 5.1 : accents incertains
+    assert "(non affiché)" in first.stdout  # accents corrects (sortie en UTF-8)
     # Les autres valeurs ne bougent pas.
     after = read_env(env_file)
     assert {k: v for k, v in after.items() if k != "PROXY_SECRET"} == {
@@ -205,7 +205,7 @@ def test_relay_secret_is_drawn_once_and_never_shown(tmp_path):
     second = run_step(tmp_path, "secret-relais", "-SansPressePapiers")
     assert second.returncode == 0, second.stdout + second.stderr
     assert read_env(env_file)["PROXY_SECRET"] == secret
-    assert "existe d" in second.stdout
+    assert "existe déjà" in second.stdout
     assert secret not in second.stdout + second.stderr
     # La configuration reste acceptée en production, et l'étape « config » ne l'affiche pas.
     settings = Settings(_env_file=None, **{k.lower(): v for k, v in after.items()})
@@ -321,3 +321,10 @@ def test_the_backup_goes_to_an_ignored_folder_and_is_never_shown():
     for leak in ("Get-Content", "Write-Output", "cat ", "type "):
         assert leak not in backup, leak
     assert "Select-Object -Skip 14" in backup  # 14 sauvegardes gardées
+
+
+def test_accents_are_shown_correctly():
+    """« dÚmo », « tÔches » vus par Loick le 06/12/2026 : Python et PowerShell en UTF-8."""
+    code = public_code()
+    assert "$env:PYTHONIOENCODING = 'utf-8'" in code
+    assert "[Console]::OutputEncoding = [Text.Encoding]::UTF8" in code

@@ -162,12 +162,12 @@ def demo(test_engine, test_settings):
         yield session, settings
 
 
-def simulate_day(session, settings: Settings, day: date):
+def simulate_day(session, settings: Settings, day: date, hours=(10, 14, 18, 22)):
     """Une journée : 4 passages (les tâches passent chaque minute ; chaque passage fait tout ce
     dont l'heure est passée), chacun suivi du point sur les paiements en attente
     (scripts.check_pending_payments)."""
     created = Counter()
-    for hour in (10, 14, 18, 22):
+    for hour in hours:
         now = at(day, time(hour, 59))
         provider = SimulatedPaymentProvider("secret-webhooks-test", now=lambda now=now: now)
         before = set(session.scalars(select(PaymentTransaction.id)))

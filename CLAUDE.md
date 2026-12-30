@@ -86,7 +86,7 @@ Ne jamais commencer une étape avant que la précédente remplisse ses critères
 Pas de Flutter ni de Next.js avant la fin de B11.
 
 ## Périmètre de travail (strict)
-- Travailler **uniquement** dans ce dépôt (`C:\Users\makos\Documents\CODING\ElecPay`).
+- Travailler **uniquement** dans ce dépôt (`C:\Users\makos\Documents\ElecPay`).
 - Ne jamais lire, chercher, lister ni modifier des fichiers en dehors de ce dossier (pas de recherche dans
   `Documents`, `C:\`, ni dans les anciens projets). Si quelque chose d'extérieur semble nécessaire : demander à Loick d'abord.
 - Les anciens projets (`elecpay-console`, `elecpay-api`) ne sont **pas** repris : le backend est reconstruit proprement

@@ -34,7 +34,7 @@ navigateur ──► Vercel (back-office + relais /api/v1/*) ──► ngrok ─
 ### 2.1 Secret du relais (PowerShell, dossier `backend`)
 
 ```powershell
-cd C:\Users\makos\Documents\CODING\ElecPay\backend
+cd C:\Users\makos\Documents\ElecPay\backend
 .\deploy\public.ps1 -Step secret-relais
 ```
 

@@ -110,7 +110,7 @@ installation, « Préparer une présentation ».
 Chaque action se fait dans **Windows PowerShell**, et tu me réponds « fait » avant de passer à la
 suivante. Aucun secret n'est affiché.
 
-1. **Récupérer la dernière version**, dans `C:\Users\makos\Documents\CODING\ElecPay` : `git pull`.
+1. **Récupérer la dernière version**, dans `C:\Users\makos\Documents\ElecPay` : `git pull`.
 2. **Démarrer la démo** (raccourci « ElecPay — Démarrer la démo »). Elle applique la migration des
    tournées à `elecpay_public` ; attends le ✅.
 3. **Sauvegarde**, dans `backend` : `.\deploy\public.ps1 -Step sauvegarde`. Tu dois voir « Sauvegarde :

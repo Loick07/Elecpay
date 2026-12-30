@@ -13,6 +13,8 @@
 #                                            # tiré une fois, copié dans le presse-papiers
 #   .\deploy\public.ps1 -Step demo-vivante   # une fois : tournées, ~250 abonnés de fond, activité
 #   .\deploy\public.ps1 -Step presentation   # avant chaque présentation (raccourci du Bureau)
+#   .\deploy\public.ps1 -Step utilisateur-mysql  # nouveau PC, après l'import de la base (7.9) :
+#                                                # utilisateur MySQL de la démo et ses droits
 #
 # Sécurité :
 # - une seule base touchée, `elecpay_public` (nom écrit EN DUR), avec son propre utilisateur
@@ -21,7 +23,7 @@
 # - l'API n'écoute que 127.0.0.1 : seul ngrok (lancé à part, par Loick) l'expose.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('preparer', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier', 'secret-relais', 'demo-vivante', 'presentation')]
+    [ValidateSet('preparer', 'utilisateur-mysql', 'config', 'migrer', 'seed', 'api', 'taches', 'sauvegarde', 'restaurer', 'verifier', 'secret-relais', 'demo-vivante', 'presentation')]
     [string]$Step,
     # Fichier de configuration (par défaut deploy\ngrok.env ; autre chemin : tests du garde-fou).
     [string]$EnvFile,
@@ -151,6 +153,31 @@ FLUSH PRIVILEGES;
         Write-Host "Base $publicDatabase et utilisateur $publicUser prêts."
         Write-Host "Configuration écrite dans $EnvFile (secrets tirés au hasard, NON affichés)."
         Write-Host 'Étape suivante : .\deploy\public.ps1 -Step config'
+    }
+    'utilisateur-mysql' {
+        # Nouveau PC (docs/DEPLOIEMENT.md, 7.9) : l'export contient la base, pas son utilisateur
+        # MySQL. Il est recréé avec le mot de passe DÉJÀ dans deploy\ngrok.env, lu ici, JAMAIS
+        # affiché ni écrit ailleurs : pas de fichier, de variable d'environnement ni de ligne de
+        # commande, seulement l'entrée standard de mysql (dont les erreurs, qui recopient la
+        # requête, sont cachées par Invoke-MySqlRoot). Relançable : mot de passe et droits à jour.
+        $values = Read-EnvFile $EnvFile
+        Assert-PublicConfig $values
+        # L'import d'abord : cette étape ne crée jamais une base vide à la place.
+        $found = Invoke-MySqlRoot "SELECT schema_name FROM information_schema.schemata WHERE schema_name = '$publicDatabase';"
+        if ($found -notcontains $publicDatabase) {
+            throw "Refusé : la base $publicDatabase n'existe pas sur ce PC. Importer d'abord l'export de l'ancien PC (docs/DEPLOIEMENT.md, 7.9)."
+        }
+        # Même lecture de l'adresse que l'API (%27 -> '), puis protection pour une chaîne SQL.
+        $match = [regex]::Match($values['DATABASE_URL'], "^mysql\+pymysql://${publicUser}:([^@/]+)@")
+        $password = [Uri]::UnescapeDataString($match.Groups[1].Value).Replace('\', '\\').Replace("'", "''")
+        Invoke-MySqlRoot @"
+CREATE USER IF NOT EXISTS '$publicUser'@'%' IDENTIFIED BY '$password';
+ALTER USER '$publicUser'@'%' IDENTIFIED BY '$password';
+GRANT ALL PRIVILEGES ON $publicDatabase.* TO '$publicUser'@'%';
+FLUSH PRIVILEGES;
+"@
+        Write-Host "Utilisateur MySQL $publicUser prêt : mot de passe de ngrok.env (non affiché) et droits sur $publicDatabase."
+        Write-Host 'Étape suivante : .\deploy\public.ps1 -Step migrer'
     }
     'config' {
         $null = Use-PublicConfig

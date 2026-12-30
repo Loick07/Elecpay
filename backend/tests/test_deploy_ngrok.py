@@ -3,11 +3,15 @@
 - `deploy/ngrok.env.example` : aucun secret, l'adresse ngrok de Loick, et une fois les secrets tirés
   par `public.ps1 -Step preparer`, une configuration de PRODUCTION acceptée par l'API ;
 - `deploy/public.ps1 -Step config` : refuse toute autre base que `elecpay_public` de ce PC, une
-  configuration qui n'est pas de production, ou un secret vide (sans rien toucher).
+  configuration qui n'est pas de production, ou un secret vide (sans rien toucher) ;
+- `deploy/public.ps1 -Step utilisateur-mysql` (nouveau PC) : jouée avec un FAUX docker.
 """
 
+import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -158,7 +162,9 @@ def test_public_script_accepts_the_filled_example(tmp_path):
 # --- Secret du relais signé (A11, DA11.1) : tiré une fois, jamais affiché ---------------------
 
 
-def run_step(tmp_path: Path, step: str, *extra: str) -> subprocess.CompletedProcess:
+def run_step(
+    tmp_path: Path, step: str, *extra: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
     return subprocess.run(  # noqa: S603 (PowerShell du système, script du projet)
         [
             SHELL,
@@ -178,6 +184,7 @@ def run_step(tmp_path: Path, step: str, *extra: str) -> subprocess.CompletedProc
         encoding="utf-8",
         errors="replace",
         check=False,
+        env=env,
     )
 
 
@@ -328,3 +335,175 @@ def test_accents_are_shown_correctly():
     code = public_code()
     assert "$env:PYTHONIOENCODING = 'utf-8'" in code
     assert "[Console]::OutputEncoding = [Text.Encoding]::UTF8" in code
+
+
+# --- Nouveau PC (7.9) : utilisateur MySQL de la démo, après l'import -----------------------------
+#
+# JAMAIS le vrai docker ici : sur le PC de Loick, l'étape remplacerait le mot de passe de la vraie
+# base par celui du test. Le faux docker est SEUL dans le PATH (le vrai est donc introuvable) ; il
+# note ses arguments et la requête reçue, et recopie la requête dans ses erreurs, comme MySQL.
+# Selon la console, PowerShell 5.1 ajoute une marque d'ordre (BOM) : mysql l'ignore, lui aussi.
+
+PASSWORD = "motdepasse-de-test"  # celui de PUBLIC_DB
+FAKE_DOCKER = """\
+import json, pathlib, sys
+here = pathlib.Path(__file__).parent
+sql = sys.stdin.buffer.read().decode("utf-8-sig")
+with (here / "calls.jsonl").open("a", encoding="utf-8") as calls:
+    calls.write(json.dumps({"args": sys.argv[1:], "sql": sql}) + "\\n")
+if "information_schema" in sql:
+    if (here / "imported").exists():
+        print("SCHEMA_NAME\\nelecpay_public")
+elif (here / "broken").exists():
+    sys.exit("ERROR 1064 (42000) at line 1: syntax error near " + sql)
+"""
+
+
+class FakeDocker:
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        folder.mkdir()
+        script = folder / "fake_docker.py"
+        script.write_text(FAKE_DOCKER, encoding="utf-8")
+        if os.name == "nt":
+            launcher = folder / "docker.cmd"
+            launcher.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+        else:
+            launcher = folder / "docker"
+            launcher.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8"
+            )
+            launcher.chmod(0o755)
+        self.env = {**os.environ, "PATH": str(folder)}
+
+    def set(self, state: str) -> None:
+        """`imported` : la base est là ; `broken` : MySQL refuse la requête."""
+        (self.folder / state).touch()
+
+    def calls(self) -> list[dict]:
+        log = self.folder / "calls.jsonl"
+        if not log.exists():
+            return []
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+
+    def user_requests(self) -> list[list[str]]:
+        """Requêtes envoyées, sans la lecture « la base existe-t-elle ? »."""
+        return [
+            call["sql"].splitlines()
+            for call in self.calls()
+            if "information_schema" not in call["sql"]
+        ]
+
+
+@pytest.fixture
+def fake_docker(tmp_path) -> FakeDocker:
+    return FakeDocker(tmp_path / "bin")
+
+
+def user_sql(password: str) -> list[str]:
+    return [
+        f"CREATE USER IF NOT EXISTS 'elecpay_public'@'%' IDENTIFIED BY '{password}';",
+        f"ALTER USER 'elecpay_public'@'%' IDENTIFIED BY '{password}';",
+        "GRANT ALL PRIVILEGES ON elecpay_public.* TO 'elecpay_public'@'%';",
+        "FLUSH PRIVILEGES;",
+    ]
+
+
+@needs_powershell
+def test_the_mysql_user_is_created_again_and_the_step_can_be_repeated(tmp_path, fake_docker):
+    env_file = write_env(tmp_path, filled_example())
+    before = env_file.read_bytes()
+    fake_docker.set("imported")
+    for _ in range(2):  # la deuxième fois, l'utilisateur existe : mot de passe et droits à jour
+        result = run_step(tmp_path, "utilisateur-mysql", env=fake_docker.env)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Utilisateur MySQL elecpay_public prêt" in result.stdout
+        assert PASSWORD not in result.stdout + result.stderr  # jamais affiché
+    assert fake_docker.user_requests() == [user_sql(PASSWORD), user_sql(PASSWORD)]
+    # Le mot de passe ne passe que par l'entrée standard : jamais dans une ligne de commande.
+    for call in fake_docker.calls():
+        assert call["args"] == ["exec", "-i", "elecpay-mysql", "mysql", "-uroot", "-proot"]
+    assert env_file.read_bytes() == before  # ngrok.env n'est que lu
+
+
+@needs_powershell
+def test_the_mysql_password_is_read_like_the_api_does_and_quoted(tmp_path, fake_docker):
+    """Dans une adresse, « ' » s'écrit %27 et « \\ » %5C ; dans une chaîne SQL, '' et \\\\."""
+    url = PUBLIC_DB.replace(PASSWORD, "l%27ap%5Cos:trophe")
+    write_env(tmp_path, {**filled_example(), "DATABASE_URL": url})
+    fake_docker.set("imported")
+    result = run_step(tmp_path, "utilisateur-mysql", env=fake_docker.env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert fake_docker.user_requests() == [user_sql("l''ap\\\\os:trophe")]
+
+
+@needs_powershell
+def test_no_mysql_user_before_the_import(tmp_path, fake_docker):
+    write_env(tmp_path, filled_example())
+    result = run_step(tmp_path, "utilisateur-mysql", env=fake_docker.env)
+    assert result.returncode != 0
+    assert "Refus" in result.stdout + result.stderr
+    assert len(fake_docker.calls()) == 1  # la base a été cherchée…
+    assert fake_docker.user_requests() == []  # …et rien n'a été créé à la place
+
+
+@needs_powershell
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"DATABASE_URL": PUBLIC_DB.replace("/elecpay_public?", "/elecpay?")},
+        {"DATABASE_URL": PUBLIC_DB.replace("//elecpay_public:", "//root:")},
+        {"APP_ENV": "development"},
+    ],
+    ids=["autre base", "autre utilisateur", "pas en production"],
+)
+def test_the_mysql_user_step_refuses_another_configuration(tmp_path, fake_docker, change):
+    write_env(tmp_path, {**filled_example(), **change})
+    fake_docker.set("imported")
+    result = run_step(tmp_path, "utilisateur-mysql", env=fake_docker.env)
+    assert result.returncode != 0
+    assert "Refus" in result.stdout + result.stderr
+    assert PASSWORD not in result.stdout + result.stderr
+    assert fake_docker.calls() == []  # MySQL n'est même pas contacté
+
+
+@needs_powershell
+def test_a_mysql_error_never_shows_the_password(tmp_path, fake_docker):
+    write_env(tmp_path, filled_example())
+    fake_docker.set("imported")
+    fake_docker.set("broken")  # l'erreur de MySQL recopie la requête, donc le mot de passe
+    result = run_step(tmp_path, "utilisateur-mysql", env=fake_docker.env)
+    assert result.returncode != 0
+    assert fake_docker.user_requests() == [user_sql(PASSWORD)]
+    assert "Utilisateur MySQL elecpay_public prêt" not in result.stdout
+    assert PASSWORD not in result.stdout + result.stderr
+
+
+def test_the_mysql_user_step_writes_the_password_nowhere():
+    step = step_block("utilisateur-mysql")
+    assert "Assert-PublicConfig" in step  # base elecpay_public seulement
+    # Use-PublicConfig laisserait DATABASE_URL dans la fenêtre PowerShell de Loick.
+    for elsewhere in ("Use-PublicConfig", "env:", "WriteAll", "Set-Content", "Add-Content"):
+        assert elsewhere not in step, elsewhere
+    for elsewhere in ("Out-File", "Tee-Object", "Set-Clipboard", "Start-Transcript"):
+        assert elsewhere not in step, elsewhere
+    shown = [line for line in step.splitlines() if "Write-" in line]
+    assert len(shown) == 2
+    assert not any("$password" in line or "$values" in line for line in shown)
+    for forbidden in ("CREATE DATABASE", "DROP ", "New-Secret", "reset_db"):
+        assert forbidden not in step, forbidden
+
+
+def test_the_exported_databases_are_ignored_by_git():
+    """`transfert/` (exports pour changer de PC) contient les comptes : jamais dans le dépôt."""
+    git = shutil.which("git")
+    assert git, "git introuvable"
+    ignored = subprocess.run(  # noqa: S603 (git du système, chemin fixe du projet)
+        [git, "check-ignore", "../transfert/elecpay_public.sql"],
+        capture_output=True,
+        text=True,
+        cwd=BACKEND_DIR,
+        check=False,
+    )
+    assert ignored.returncode == 0
+    assert ignored.stdout.split() == ["../transfert/elecpay_public.sql"]

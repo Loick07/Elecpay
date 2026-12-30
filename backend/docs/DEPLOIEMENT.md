@@ -363,3 +363,52 @@ chaque jour.
 
 **Retour en arrière** : `.\deploy\public.ps1 -Step restaurer -Fichier deploy\sauvegardes\<fichier>.sql`
 (section 7.4).
+
+### 7.9 Transférer la démo vers un nouveau PC
+
+**Jamais deux PC en ligne en même temps** : ils partagent la même adresse ngrok, et leurs données ne se
+rejoignent pas.
+
+1. **Exporter, sur l'ancien PC** : « Arrêter la démo », puis, depuis le dossier ElecPay :
+
+   ```powershell
+   New-Item -ItemType Directory -Force transfert
+   foreach ($b in 'elecpay_public', 'elecpay') {
+     docker exec elecpay-mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --routines --triggers --databases $b --result-file=/tmp/$b.sql"
+     docker cp "elecpay-mysql:/tmp/$b.sql" "transfert\$b.sql"
+     docker exec elecpay-mysql rm -f "/tmp/$b.sql"
+   }
+   ```
+
+   Chaque fichier doit se terminer par `-- Dump completed`.
+2. **Copier tout le dossier ElecPay** par clé USB ou disque. Un `git clone` ne suffit pas :
+   `transfert/`, `deploy\ngrok.env` et `.env` sont ignorés par git. Ils contiennent les comptes et les
+   secrets : jamais par e-mail ni messagerie.
+3. **Préparer le nouveau PC** : Python 3.14, Docker Desktop, ngrok et son authtoken (7.2). Recréer
+   `.venv` (`backend/README.md`), car celui de l'ancien PC n'y fonctionne pas. Puis, depuis le dossier
+   ElecPay, `docker compose up -d`, et attendre que `elecpay-mysql` soit « healthy ».
+4. **Importer**, depuis le dossier ElecPay, seulement sur un PC où ces bases sont vides (les tables
+   existantes seraient remplacées) :
+
+   ```powershell
+   foreach ($b in 'elecpay_public', 'elecpay') {
+     docker cp "transfert\$b.sql" "elecpay-mysql:/tmp/$b.sql"
+     docker exec elecpay-mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -uroot < /tmp/$b.sql"
+     docker exec elecpay-mysql rm -f "/tmp/$b.sql"
+   }
+   ```
+
+5. **Recréer l'utilisateur MySQL de la démo**, depuis `backend/` : l'export contient la base, pas
+   l'utilisateur.
+
+   ```powershell
+   .\deploy\public.ps1 -Step utilisateur-mysql
+   ```
+
+   L'étape reprend le mot de passe déjà présent dans `deploy\ngrok.env`, sans l'afficher, et refuse si
+   la base n'est pas importée. Elle est relançable. Ne pas effacer `ngrok.env` pour relancer
+   `preparer` : une nouvelle `TWO_FACTOR_KEY` rendrait illisible la double authentification de l'équipe.
+6. **Terminer**, depuis `backend/` : `.\deploy\public.ps1 -Step migrer`, puis
+   `.\deploy\creer-raccourcis.ps1` (les raccourcis contiennent le chemin du projet), puis
+   « ElecPay — Démarrer la démo ».
+7. Une fois la démo vérifiée, supprimer `transfert/` sur les deux PC.
